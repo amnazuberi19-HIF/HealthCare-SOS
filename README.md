@@ -1,31 +1,35 @@
-# SMART Patient App
+# MyVisit Patient Portal
 
-A build-free teaching scaffold for GitHub Pages. The HTML comments mark the future SMART authorization and callback steps. All pages serve static content.
+A build-free, static patient portal teaching scaffold for GitHub Pages. MyVisit includes three fictional sample patient records, a demo sign-in screen, an animated ECG header, and a responsive patient dashboard. No FHIR server connection is configured.
+
+## Demo logins
+
+| Patient | Patient ID | Password |
+| --- | --- | --- |
+| Layla Mehmood | `layla.mehmood` | `123` |
+| Joshua Lambert | `joshua.lambert` | `123` |
+| Akash Sinha | `akash.sinha` | `123` |
+
+These credentials are for a client-side demonstration only. They do not provide real authentication or protect real health information. All patient details are fictional. Layla's example is an acute influenza visit, Joshua's is a routine physical, and Akash's is a pediatric well-child visit. Dr. Mike Hounshell is the attending physician at the Family Medicine Clinic in each example.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | App home and future OAuth redirect target with a commented `FHIR.oauth2.ready()` stub. |
-| `launch.html` | Future launch entry point with a commented `FHIR.oauth2.authorize()` stub. |
+| `index.html` | Login and MyVisit patient dashboard. |
+| `styles.css` | Branding, ECG animation, and responsive portal styles. |
+| `app.js` | Fictional patient profiles, demo login/session, rendering, and search. |
+| `favicon.svg` | Maroon stethoscope app icon. |
 | `health.html` | Static hosting smoke check. |
-| `.nojekyll` | Serves the files as-is on GitHub Pages. |
-| `README.md` | Publishing instructions and the launch comparison. |
+| `launch.html` | Future SMART launch placeholder. |
+| `.nojekyll` | Serves files as-is on GitHub Pages. |
 
-## Publish and verify
+## Dashboard layout
 
-1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
-2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
-3. After deployment, replace the placeholders with the GitHub owner and repository name. Open the app, follow **Health check**, and confirm it displays “OK. Static hosting is working.” Open **Launch stub** and confirm it displays the placeholder page.
+The top summary row shows latest vitals, care plan, and next appointment. The main column displays HPI, vitals, review of systems, examination, and plan in that order. Current medications, immunizations, appointments, and problem list are collapsible sections in the side panel. The pinned header shows the signed-in patient's name, gender, and age. Sign out clears the demo session and returns to login.
 
-| Page | Default GitHub Pages URL |
-| --- | --- |
-| App and future OAuth redirect target | `https://<owner>.github.io/<repo>/` |
-| Health check | `https://<owner>.github.io/<repo>/health.html` |
-| Future SMART launch entry point | `https://<owner>.github.io/<repo>/launch.html` |
+## Local use and publishing
 
-These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+Open `index.html` in a browser to use the static demo. To publish it, serve the repository root with GitHub Pages. `health.html` is a static hosting check; `launch.html` remains a placeholder for future SMART authorization.
 
-## Patient vs Provider launch
-
-In the patient-facing standalone example, the patient opens the app directly. The app starts with a configured FHIR server and requests patient context with `launch/patient` during authorization. In the provider-facing EHR example, the clinician opens the app from an existing EHR session. The EHR sends `iss` (the FHIR server URL) and `launch` (an opaque handle), and the app passes the handle back during authorization so the server can supply context such as the active patient or encounter. Standalone and EHR describe where the launch starts. Patient and provider describe who uses the app. [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
+This application is a teaching demo, not medical advice. Do not enter real patient information.

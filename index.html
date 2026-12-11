@@ -3,22 +3,132 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SMART Patient App</title>
+  <meta name="theme-color" content="#f8f6f5">
+  <title>MyVisit | Patient Portal</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>SMART Patient App</h1>
-    <p>Static teaching scaffold. SMART authorization is pending implementation.</p>
-    <ul>
-      <li><a href="./health.html">Health check</a></li>
-      <li><a href="./launch.html">Launch stub</a></li>
-    </ul>
-    <!--
-      Future OAuth redirect target. After loading the SMART client library,
-      resume authorization and obtain the authorized client:
-      FHIR.oauth2.ready().then(showApp).catch(showAuthorizationError);
-      Implement both handlers before enabling this callback.
-    -->
+  <a class="skip-link" id="skip-link" href="#login-title">Skip to sign in</a>
+
+  <main class="login-screen" id="login-screen">
+    <section class="login-panel" aria-labelledby="login-title">
+      <a class="login-brand" href="./" aria-label="MyVisit home">
+        <svg class="stethoscope-logo" viewBox="0 0 48 48" role="img" aria-label="Maroon stethoscope">
+          <path d="M10 7v11a9 9 0 0 0 18 0V7M6 7h8M24 7h8M19 27v3a8 8 0 0 0 8 8h1a8 8 0 0 0 8-8v-5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="10" cy="7" r="3" fill="currentColor"/><circle cx="28" cy="7" r="3" fill="currentColor"/><circle cx="36" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="3.2"/>
+        </svg>
+        <span>MyVisit</span>
+      </a>
+      <p class="login-kicker">YOUR HEALTH, IN ONE PLACE</p>
+      <h1 id="login-title">Welcome to your visit</h1>
+      <p class="login-intro">Sign in with one of the demo patient accounts to view a sample chart.</p>
+      <form id="login-form" class="login-form">
+        <label for="patient-id">Patient ID</label>
+        <input id="patient-id" name="patient-id" type="text" autocomplete="username" placeholder="e.g. layla.mehmood" required>
+        <label for="patient-password">Password</label>
+        <input id="patient-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+        <p class="login-error" id="login-error" role="alert" aria-live="polite"></p>
+        <button class="login-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
+      </form>
+      <aside class="demo-credentials" aria-label="Demo patient login credentials">
+        <div class="credentials-heading"><span aria-hidden="true">▣</span><strong>Demo login details</strong></div>
+        <p>Use any patient ID below. The password is <strong>123</strong> for all demo accounts.</p>
+        <ul id="credential-list"></ul>
+      </aside>
+      <p class="demo-disclaimer">Fictional sample records for demonstration only. No real patient information is used.</p>
+    </section>
+    <div class="login-art" aria-hidden="true"><div class="art-ring ring-one"></div><div class="art-ring ring-two"></div><div class="art-cross">+</div><div class="art-caption">Care that keeps you connected.</div></div>
   </main>
+
+  <div class="app-shell screen-hidden" id="app-shell">
+    <aside class="sidebar" aria-label="Patient navigation">
+      <a class="brand" href="./" aria-label="MyVisit home">
+        <svg class="brand-logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 7v11a9 9 0 0 0 18 0V7M6 7h8M24 7h8M19 27v3a8 8 0 0 0 8 8h1a8 8 0 0 0 8-8v-5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="7" r="3" fill="currentColor"/><circle cx="28" cy="7" r="3" fill="currentColor"/><circle cx="36" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="3.2"/></svg>
+        <span>MyVisit</span>
+      </a>
+      <div class="side-caption">YOUR CARE</div>
+      <nav class="side-nav" aria-label="Health sections">
+        <a class="nav-link active" href="#overview"><span aria-hidden="true">⌂</span> Overview</a>
+        <a class="nav-link" href="#visit"><span aria-hidden="true">▤</span> Visit summary</a>
+        <a class="nav-link" href="#vitals"><span aria-hidden="true">♡</span> Vitals</a>
+        <a class="nav-link" href="#ros"><span aria-hidden="true">◉</span> Review of systems</a>
+        <a class="nav-link" href="#examination"><span aria-hidden="true">⌕</span> Examination</a>
+        <a class="nav-link" href="#plan"><span aria-hidden="true">✦</span> Care plan</a>
+      </nav>
+      <div class="sidebar-note"><span class="secure-icon" aria-hidden="true">✓</span><div><strong>Your health, in one place</strong><p>Private demo with fictional sample records.</p></div></div>
+      <a class="sidebar-link" href="./health.html">Service status <span class="status-dot"></span></a>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="ecg-track" aria-hidden="true">
+          <svg class="ecg-wave" viewBox="0 0 2400 92" preserveAspectRatio="none" focusable="false"><defs><path id="ecg-beat" d="M0 47H210l14-3 8-7 8 16 11-39 13 56 14-23 12 4H600"/></defs><use href="#ecg-beat"/><use href="#ecg-beat" x="600"/><use href="#ecg-beat" x="1200"/><use href="#ecg-beat" x="1800"/></svg>
+        </div>
+        <div class="patient-identity" aria-live="polite">
+          <div class="avatar" id="patient-initials" aria-hidden="true">LM</div>
+          <div class="identity-copy"><div class="eyebrow">MYVISIT PATIENT PORTAL <span class="demo-tag">DEMO</span></div><h1 id="patient-name">Layla Mehmood</h1><p id="patient-demographics">Female · 34 years old</p></div>
+        </div>
+        <div class="topbar-actions"><span class="privacy-label"><span class="lock" aria-hidden="true">▣</span> Secure demo view</span><button id="sign-out" class="signout-button" type="button">Sign out <span aria-hidden="true">↗</span></button></div>
+      </header>
+
+      <main id="main-content">
+        <section class="welcome-row" id="overview">
+          <div><p class="eyebrow muted">YOUR HEALTH AT A GLANCE</p><h2>Good day, <span id="first-name">Layla</span></h2><p class="welcome-copy">Here’s a clear overview of your health and care.</p></div>
+          <label class="search-box"><span aria-hidden="true">⌕</span><input id="portal-search" type="search" placeholder="Search your health info" aria-label="Search sections, medications, or appointments"><kbd>Ctrl K</kbd></label>
+        </section>
+        <div class="search-status" id="search-status" aria-live="polite"></div>
+
+        <section class="summary-strip" aria-label="Quick summary">
+          <article class="summary-item"><span class="summary-icon blue" aria-hidden="true">♡</span><div><span class="summary-label">LATEST VITALS</span><strong id="summary-vitals">—</strong><small id="summary-vitals-date">—</small></div></article>
+          <article class="summary-item"><span class="summary-icon green" aria-hidden="true">✓</span><div><span class="summary-label">CARE PLAN</span><strong id="summary-plan">—</strong><small>Review your next steps below</small></div></article>
+          <article class="summary-item"><span class="summary-icon purple" aria-hidden="true">▦</span><div><span class="summary-label">NEXT APPOINTMENT</span><strong id="summary-next">—</strong><small id="summary-next-date">—</small></div></article>
+        </section>
+
+        <div class="content-grid">
+          <div class="primary-column" aria-label="Visit details">
+            <section class="card searchable" id="visit" data-search="history presenting illness hpi visit concern">
+              <div class="card-heading"><div><span class="section-icon coral" aria-hidden="true">✳</span><div><p class="eyebrow muted">CURRENT ENCOUNTER</p><h3>History of presenting illness</h3></div></div><span class="date-pill" id="visit-date">—</span></div>
+              <p class="encounter-detail" id="encounter-detail"></p><div class="visit-body" id="hpi-content"></div>
+            </section>
+
+            <section class="card searchable" id="vitals" data-search="vitals blood pressure heart rate temperature respiratory rate oxygen bmi readings">
+              <div class="card-heading"><div><span class="section-icon blue" aria-hidden="true">♡</span><div><p class="eyebrow muted">HEALTH MEASUREMENTS</p><h3>Recent vitals</h3></div></div><span class="subtle" id="vitals-recorded">—</span></div><div class="vitals-grid" id="vitals-grid"></div>
+            </section>
+
+            <section class="card searchable" id="ros" data-search="review of systems ros symptoms positive negative body system">
+              <div class="card-heading"><div><span class="section-icon teal" aria-hidden="true">◉</span><div><p class="eyebrow muted">HOW YOU’RE FEELING</p><h3>Review of systems</h3></div></div></div><p class="card-intro">Symptoms discussed during this visit.</p><div id="ros-list" class="finding-list"></div>
+            </section>
+
+            <section class="card searchable" id="examination" data-search="examination physical exam findings systems">
+              <div class="card-heading"><div><span class="section-icon green" aria-hidden="true">⌕</span><div><p class="eyebrow muted">CLINICIAN NOTES</p><h3>Examination</h3></div></div></div><div id="exam-list" class="exam-list"></div>
+            </section>
+
+            <section class="card searchable" id="plan" data-search="plan care next steps follow-up instructions treatment">
+              <div class="card-heading"><div><span class="section-icon green" aria-hidden="true">✦</span><div><p class="eyebrow muted">YOUR NEXT STEPS</p><h3>Care plan</h3></div></div></div><div class="plan-box"><div class="plan-title"><span aria-hidden="true">✦</span><strong>Recommended plan</strong></div><div id="plan-content"></div><div id="plan-followup" class="followup"></div><p class="prescriber-line" id="attending-line"></p></div>
+            </section>
+          </div>
+
+          <aside class="side-panel" aria-label="Additional health information">
+            <details class="accordion searchable" id="medications" data-search="current medications prescriptions dosage frequency instructions prescriber">
+              <summary><span class="section-icon blue" aria-hidden="true">▧</span><span><small>WHAT YOU TAKE</small><strong>Current medications</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="medication-list"></div>
+            </details>
+            <details class="accordion searchable" id="immunizations" data-search="immunizations vaccines vaccination up to date due administered">
+              <summary><span class="section-icon green" aria-hidden="true">✓</span><span><small>PREVENTIVE CARE</small><strong>Immunizations</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="vaccine-list"></div>
+            </details>
+            <details class="accordion searchable" id="appointments" data-search="appointments upcoming previous provider clinic location reason date time">
+              <summary><span class="section-icon purple" aria-hidden="true">▦</span><span><small>YOUR CARE CALENDAR</small><strong>Appointments</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="appointment-content"></div>
+            </details>
+            <details class="accordion searchable" id="conditions" data-search="problem list conditions active resolved diagnosis onset status">
+              <summary><span class="section-icon amber" aria-hidden="true">＋</span><span><small>YOUR HEALTH HISTORY</small><strong>Problem list</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="condition-list"></div>
+            </details>
+            <div class="clinic-card"><span class="clinic-icon" aria-hidden="true">✚</span><div><small>YOUR CARE TEAM</small><strong>Dr. Mike Hounshell</strong><span>Family Medicine Clinic</span></div></div>
+          </aside>
+        </div>
+        <footer class="footer-note"><span aria-hidden="true">ⓘ</span> Fictional sample records for demonstration only. Not medical advice.</footer>
+      </main>
+    </div>
+  </div>
 </body>
 </html>
