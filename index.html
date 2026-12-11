@@ -10,10 +10,11 @@
   <script src="./app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" id="skip-link" href="#login-title">Skip to sign in</a>
+  <a class="skip-link" id="skip-link" href="#login-screen">Skip to main content</a>
 
-  <main class="login-screen" id="login-screen">
+  <main class="login-screen" id="login-screen" tabindex="-1" aria-labelledby="login-title">
     <section class="login-panel" aria-labelledby="login-title">
+      <header class="login-header">
       <a class="login-brand" href="./" aria-label="MyVisit home">
         <svg class="stethoscope-logo" viewBox="0 0 48 48" role="img" aria-label="Maroon stethoscope">
           <path d="M10 7v11a9 9 0 0 0 18 0V7M6 7h8M24 7h8M19 27v3a8 8 0 0 0 8 8h1a8 8 0 0 0 8-8v-5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -24,12 +25,13 @@
       <p class="login-kicker">YOUR HEALTH, IN ONE PLACE</p>
       <h1 id="login-title">Welcome to your visit</h1>
       <p class="login-intro">Sign in with one of the demo patient accounts to view a sample chart.</p>
+      </header>
       <form id="login-form" class="login-form">
         <label for="patient-id">Patient ID</label>
         <input id="patient-id" name="patient-id" type="text" autocomplete="username" placeholder="e.g. layla.mehmood" required>
         <label for="patient-password">Password</label>
         <input id="patient-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
-        <p class="login-error" id="login-error" role="alert" aria-live="polite"></p>
+        <p class="login-error" id="login-error" role="status" aria-live="polite"></p>
         <button class="login-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
       </form>
       <aside class="demo-credentials" aria-label="Demo patient login credentials">
@@ -43,37 +45,54 @@
   </main>
 
   <div class="app-shell screen-hidden" id="app-shell">
-    <aside class="sidebar" aria-label="Patient navigation">
+    <aside class="sidebar" id="app-sidebar" aria-label="Patient navigation">
+      <div class="sidebar-brand-row">
       <a class="brand" href="./" aria-label="MyVisit home">
         <svg class="brand-logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 7v11a9 9 0 0 0 18 0V7M6 7h8M24 7h8M19 27v3a8 8 0 0 0 8 8h1a8 8 0 0 0 8-8v-5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="7" r="3" fill="currentColor"/><circle cx="28" cy="7" r="3" fill="currentColor"/><circle cx="36" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="3.2"/></svg>
         <span>MyVisit</span>
       </a>
+      <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="Collapse MyVisit sidebar" aria-expanded="true" aria-controls="side-nav" title="Collapse MyVisit sidebar"><span aria-hidden="true">‹</span></button>
+      </div>
       <div class="side-caption">YOUR CARE</div>
-      <nav class="side-nav" aria-label="Health sections">
-        <a class="nav-link active" href="#overview"><span aria-hidden="true">⌂</span> Overview</a>
-        <a class="nav-link" href="#visit"><span aria-hidden="true">▤</span> Visit summary</a>
-        <a class="nav-link" href="#vitals"><span aria-hidden="true">♡</span> Vitals</a>
-        <a class="nav-link" href="#ros"><span aria-hidden="true">◉</span> Review of systems</a>
-        <a class="nav-link" href="#examination"><span aria-hidden="true">⌕</span> Examination</a>
-        <a class="nav-link" href="#plan"><span aria-hidden="true">✦</span> Care plan</a>
+      <nav class="side-nav" id="side-nav" aria-label="Health sections">
+        <a class="nav-link active" href="#overview" title="Overview"><span aria-hidden="true">⌂</span><span class="nav-label">Overview</span></a>
+        <a class="nav-link" href="#visit" title="Visit summary"><span aria-hidden="true">▤</span><span class="nav-label">Visit summary</span></a>
+        <a class="nav-link" href="#vitals" title="Vitals"><span aria-hidden="true">♡</span><span class="nav-label">Vitals</span></a>
+        <a class="nav-link" href="#ros" title="Review of systems"><span aria-hidden="true">◉</span><span class="nav-label">Review of systems</span></a>
+        <a class="nav-link" href="#examination" title="Examination"><span aria-hidden="true">⌕</span><span class="nav-label">Examination</span></a>
+        <a class="nav-link" href="#plan" title="Care plan"><span aria-hidden="true">✦</span><span class="nav-label">Care plan</span></a>
       </nav>
-      <div class="sidebar-note"><span class="secure-icon" aria-hidden="true">✓</span><div><strong>Your health, in one place</strong><p>Private demo with fictional sample records.</p></div></div>
-      <a class="sidebar-link" href="./health.html">Service status <span class="status-dot"></span></a>
+      <div class="sidebar-bottom">
+        <section class="accessibility-tools" aria-labelledby="accessibility-heading">
+          <p id="accessibility-heading" class="side-caption">ACCESSIBILITY</p>
+          <button id="contrast-toggle" class="sidebar-tool" type="button" aria-pressed="false" aria-label="Enable high contrast mode"><span aria-hidden="true">◐</span><span class="tool-label">High-contrast mode</span></button>
+          <div class="read-aloud" id="read-aloud-controls">
+            <p class="tool-heading"><span aria-hidden="true">◖))</span><strong>Read full visit summary</strong></p>
+            <div class="speech-actions"><button id="speech-play" type="button" aria-label="Play or resume reading">Play</button><button id="speech-pause" type="button" aria-label="Pause reading">Pause</button><button id="speech-stop" type="button" aria-label="Stop reading">Stop</button></div>
+            <label class="speech-speed-label" for="speech-speed">Speech speed</label>
+            <select id="speech-speed" aria-label="Speech speed"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select>
+          </div>
+          <p id="accessibility-status" class="accessibility-status" role="status" aria-live="polite"></p>
+        </section>
+        <div class="sidebar-note"><span class="secure-icon" aria-hidden="true">✓</span><div><strong>Your health, in one place</strong><p>Private demo with fictional sample records.</p></div></div>
+        <a class="sidebar-link" href="./health.html" title="Service status">Service status <span class="status-dot"></span></a>
+        <button id="sign-out" class="sidebar-signout" type="button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"/></svg><span class="signout-label">Sign out</span></button>
+      </div>
     </aside>
 
     <div class="main-column">
       <header class="topbar">
         <div class="ecg-track" aria-hidden="true">
-          <svg class="ecg-wave" viewBox="0 0 2400 92" preserveAspectRatio="none" focusable="false"><defs><path id="ecg-beat" d="M0 47H210l14-3 8-7 8 16 11-39 13 56 14-23 12 4H600"/></defs><use href="#ecg-beat"/><use href="#ecg-beat" x="600"/><use href="#ecg-beat" x="1200"/><use href="#ecg-beat" x="1800"/></svg>
+          <svg class="ecg-wave" viewBox="0 0 1200 100" preserveAspectRatio="none" focusable="false"><g class="ecg-trace-flow"><path class="ecg-trace-segment" d="M0 50 H21 C27 50 28 44 33 44 S40 50 45 50 H50 L53 53 L56 17 L61 63 L65 50 H80 C87 50 87 42 95 42 S104 50 111 50 H135 C141 50 142 44 147 44 S154 50 159 50 H164 L167 53 L170 19 L175 63 L179 50 H194 C201 50 201 42 209 42 S218 50 225 50 H261 C267 50 268 44 273 44 S280 50 285 50 H290 L293 53 L296 16 L301 63 L305 50 H320 C327 50 327 42 335 42 S344 50 351 50 H376 C382 50 383 44 388 44 S395 50 400 50 H405 L408 53 L411 18 L416 63 L420 50 H435 C442 50 442 42 450 42 S459 50 466 50 H505 C511 50 512 44 517 44 S524 50 529 50 H534 L537 53 L540 15 L545 63 L549 50 H564 C571 50 571 42 579 42 S588 50 595 50 H621 C627 50 628 44 633 44 S640 50 645 50 H650 L653 53 L656 19 L661 63 L665 50 H680 C687 50 687 42 695 42 S704 50 711 50 H746 C752 50 753 44 758 44 S765 50 770 50 H775 L778 53 L781 17 L786 63 L790 50 H805 C812 50 812 42 820 42 S829 50 836 50 H865 C871 50 872 44 877 44 S884 50 889 50 H894 L897 53 L900 16 L905 63 L909 50 H924 C931 50 931 42 939 42 S948 50 955 50 H990 C996 50 997 44 1002 44 S1009 50 1014 50 H1019 L1022 53 L1025 18 L1030 63 L1034 50 H1049 C1056 50 1056 42 1064 42 S1073 50 1080 50 H1109 C1115 50 1116 44 1121 44 S1128 50 1133 50 H1138 L1141 53 L1144 17 L1149 63 L1153 50 H1168 C1175 50 1175 42 1183 42 S1192 50 1199 50 H1200"/><path class="ecg-trace-segment" d="M0 50 H21 C27 50 28 44 33 44 S40 50 45 50 H50 L53 53 L56 17 L61 63 L65 50 H80 C87 50 87 42 95 42 S104 50 111 50 H135 C141 50 142 44 147 44 S154 50 159 50 H164 L167 53 L170 19 L175 63 L179 50 H194 C201 50 201 42 209 42 S218 50 225 50 H261 C267 50 268 44 273 44 S280 50 285 50 H290 L293 53 L296 16 L301 63 L305 50 H320 C327 50 327 42 335 42 S344 50 351 50 H376 C382 50 383 44 388 44 S395 50 400 50 H405 L408 53 L411 18 L416 63 L420 50 H435 C442 50 442 42 450 42 S459 50 466 50 H505 C511 50 512 44 517 44 S524 50 529 50 H534 L537 53 L540 15 L545 63 L549 50 H564 C571 50 571 42 579 42 S588 50 595 50 H621 C627 50 628 44 633 44 S640 50 645 50 H650 L653 53 L656 19 L661 63 L665 50 H680 C687 50 687 42 695 42 S704 50 711 50 H746 C752 50 753 44 758 44 S765 50 770 50 H775 L778 53 L781 17 L786 63 L790 50 H805 C812 50 812 42 820 42 S829 50 836 50 H865 C871 50 872 44 877 44 S884 50 889 50 H894 L897 53 L900 16 L905 63 L909 50 H924 C931 50 931 42 939 42 S948 50 955 50 H990 C996 50 997 44 1002 44 S1009 50 1014 50 H1019 L1022 53 L1025 18 L1030 63 L1034 50 H1049 C1056 50 1056 42 1064 42 S1073 50 1080 50 H1109 C1115 50 1116 44 1121 44 S1128 50 1133 50 H1138 L1141 53 L1144 17 L1149 63 L1153 50 H1168 C1175 50 1175 42 1183 42 S1192 50 1199 50 H1200" transform="translate(1200 0)"/></g></svg>
         </div>
-        <div class="patient-identity" aria-live="polite">
+        <div class="patient-identity patient-pill" aria-live="polite">
           <div class="avatar" id="patient-initials" aria-hidden="true">LM</div>
-          <div class="identity-copy"><div class="eyebrow">MYVISIT PATIENT PORTAL <span class="demo-tag">DEMO</span></div><h1 id="patient-name">Layla Mehmood</h1><p id="patient-demographics">Female · 34 years old</p></div>
+          <div class="identity-copy"><div class="eyebrow">MYVISIT PATIENT PORTAL <span class="demo-tag">DEMO</span></div><h1 id="patient-name" tabindex="-1">Layla Mehmood</h1><p id="patient-demographics">Female · 34 years old</p></div>
         </div>
-        <div class="topbar-actions"><span class="privacy-label"><span class="lock" aria-hidden="true">▣</span> Secure demo view</span><button id="sign-out" class="signout-button" type="button">Sign out <span aria-hidden="true">↗</span></button></div>
+        <div class="topbar-actions"><span class="privacy-label"><span class="lock" aria-hidden="true">▣</span> Secure demo view</span></div>
       </header>
 
-      <main id="main-content">
+      <main id="main-content" tabindex="-1">
         <section class="welcome-row" id="overview">
           <div><p class="eyebrow muted">YOUR HEALTH AT A GLANCE</p><h2>Good day, <span id="first-name">Layla</span></h2><p class="welcome-copy">Here’s a clear overview of your health and care.</p></div>
           <label class="search-box"><span aria-hidden="true">⌕</span><input id="portal-search" type="search" placeholder="Search your health info" aria-label="Search sections, medications, or appointments"><kbd>Ctrl K</kbd></label>
@@ -112,16 +131,19 @@
 
           <aside class="side-panel" aria-label="Additional health information">
             <details class="accordion searchable" id="medications" data-search="current medications prescriptions dosage frequency instructions prescriber">
-              <summary><span class="section-icon blue" aria-hidden="true">▧</span><span><small>WHAT YOU TAKE</small><strong>Current medications</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="medication-list"></div>
+              <summary aria-expanded="false" aria-controls="medication-list"><span class="section-icon blue" aria-hidden="true">▧</span><span><small>WHAT YOU TAKE</small><strong>Current medications</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="medication-list"></div>
             </details>
             <details class="accordion searchable" id="immunizations" data-search="immunizations vaccines vaccination up to date due administered">
-              <summary><span class="section-icon green" aria-hidden="true">✓</span><span><small>PREVENTIVE CARE</small><strong>Immunizations</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="vaccine-list"></div>
+              <summary aria-expanded="false" aria-controls="vaccine-list"><span class="section-icon green" aria-hidden="true">✓</span><span><small>PREVENTIVE CARE</small><strong>Immunizations</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="vaccine-list"></div>
             </details>
             <details class="accordion searchable" id="appointments" data-search="appointments upcoming previous provider clinic location reason date time">
-              <summary><span class="section-icon purple" aria-hidden="true">▦</span><span><small>YOUR CARE CALENDAR</small><strong>Appointments</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="appointment-content"></div>
+              <summary aria-expanded="false" aria-controls="appointment-content"><span class="section-icon purple" aria-hidden="true">▦</span><span><small>YOUR CARE CALENDAR</small><strong>Appointments</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="appointment-content"></div>
+            </details>
+            <details class="accordion searchable lab-accordion" id="lab-tests" data-search="lab orders in-clinic tests rapid influenza covid cbc cmp lipid panel vision hearing screening result positive abnormal normal pending" open>
+              <summary aria-expanded="true" aria-controls="lab-test-content"><span class="section-icon coral" aria-hidden="true">⌁</span><span><small>DIAGNOSTICS</small><strong>Lab Orders &amp; In-Clinic Tests</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="lab-test-content"></div>
             </details>
             <details class="accordion searchable" id="conditions" data-search="problem list conditions active resolved diagnosis onset status">
-              <summary><span class="section-icon amber" aria-hidden="true">＋</span><span><small>YOUR HEALTH HISTORY</small><strong>Problem list</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="condition-list"></div>
+              <summary aria-expanded="false" aria-controls="condition-list"><span class="section-icon amber" aria-hidden="true">＋</span><span><small>YOUR HEALTH HISTORY</small><strong>Problem list</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="condition-list"></div>
             </details>
             <div class="clinic-card"><span class="clinic-icon" aria-hidden="true">✚</span><div><small>YOUR CARE TEAM</small><strong>Dr. Mike Hounshell</strong><span>Family Medicine Clinic</span></div></div>
           </aside>
