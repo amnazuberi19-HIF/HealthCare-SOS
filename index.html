@@ -7,6 +7,8 @@
   <title>MyVisit | Patient Portal</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./styles.css">
+  <script src="./smartConfig.js" defer></script>
+  <script src="./smart.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -24,7 +26,7 @@
       </a>
       <p class="login-kicker">YOUR HEALTH, IN ONE PLACE</p>
       <h1 id="login-title">Welcome to your visit</h1>
-      <p class="login-intro">Sign in with one of the demo patient accounts to view a sample chart.</p>
+      <p class="login-intro">Connect to a SMART on FHIR EHR, or use a synthetic demo patient account.</p>
       </header>
       <form id="login-form" class="login-form">
         <label for="patient-id">Patient ID</label>
@@ -34,12 +36,13 @@
         <p class="login-error" id="login-error" role="status" aria-live="polite"></p>
         <button class="login-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
       </form>
+      <div class="smart-login-option"><p class="smart-divider"><span>or connect your EHR</span></p><button id="smart-launch" class="smart-login-button" type="button" data-smart-launch aria-describedby="smart-launch-status"><span aria-hidden="true">↗</span> Launch / Authorize with SMART on FHIR</button><p class="smart-login-note" id="smart-launch-status" role="status" aria-live="polite" aria-atomic="true">Uses secure public-client OAuth with PKCE. Your EHR controls which records are shared.</p></div>
       <aside class="demo-credentials" aria-label="Demo patient login credentials">
         <div class="credentials-heading"><span aria-hidden="true">▣</span><strong>Demo login details</strong></div>
         <p>Use any patient ID below. The password is <strong>123</strong> for all demo accounts.</p>
         <ul id="credential-list"></ul>
       </aside>
-      <p class="demo-disclaimer">Fictional sample records for demonstration only. No real patient information is used.</p>
+      <p class="demo-disclaimer">MyVisit is informational and educational only, not for emergencies or clinical diagnosis. Synthetic and sandbox data only; no real PHI. SMART uses a public OAuth client with PKCE and no stored client secrets.</p>
     </section>
     <div class="login-art" aria-hidden="true"><div class="art-ring ring-one"></div><div class="art-ring ring-two"></div><div class="art-cross">+</div><div class="art-caption">Care that keeps you connected.</div></div>
   </main>
@@ -76,6 +79,7 @@
         </section>
         <div class="sidebar-note"><span class="secure-icon" aria-hidden="true">✓</span><div><strong>Your health, in one place</strong><p>Private demo with fictional sample records.</p></div></div>
         <a class="sidebar-link" href="./health.html" title="Service status">Service status <span class="status-dot"></span></a>
+        <button id="connection-inspector-open" class="sidebar-link inspector-link" type="button" aria-haspopup="dialog" aria-controls="connection-inspector">FHIR Connection &amp; Request Inspector</button>
         <button id="sign-out" class="sidebar-signout" type="button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"/></svg><span class="signout-label">Sign out</span></button>
       </div>
     </aside>
@@ -87,7 +91,7 @@
         </div>
         <div class="patient-identity patient-pill" aria-live="polite">
           <div class="avatar" id="patient-initials" aria-hidden="true">LM</div>
-          <div class="identity-copy"><div class="eyebrow">MYVISIT PATIENT PORTAL <span class="demo-tag">DEMO</span></div><h1 id="patient-name" tabindex="-1">Layla Mehmood</h1><p id="patient-demographics">Female · 34 years old</p></div>
+          <div class="identity-copy"><div class="eyebrow">MYVISIT PATIENT PORTAL <span class="demo-tag" id="mode-tag">DEMO</span></div><h1 id="patient-name" tabindex="-1">Layla Mehmood</h1><p id="patient-demographics">Female · 34 years old</p></div>
         </div>
         <div class="topbar-actions"><span class="privacy-label"><span class="lock" aria-hidden="true">▣</span> Secure demo view</span></div>
       </header>
@@ -148,9 +152,15 @@
             <div class="clinic-card"><span class="clinic-icon" aria-hidden="true">✚</span><div><small>YOUR CARE TEAM</small><strong>Dr. Mike Hounshell</strong><span>Family Medicine Clinic</span></div></div>
           </aside>
         </div>
-        <footer class="footer-note"><span aria-hidden="true">ⓘ</span> Fictional sample records for demonstration only. Not medical advice.</footer>
+        <footer class="footer-note"><span aria-hidden="true">ⓘ</span> MyVisit is for informational and educational use only, not emergencies or clinical diagnosis. Synthetic and sandbox data only; no real PHI. SMART OAuth uses a public client with PKCE and no stored client secrets.</footer>
       </main>
     </div>
   </div>
+  <dialog class="connection-dialog" id="connection-inspector" aria-labelledby="connection-inspector-title">
+    <div class="dialog-heading"><div><p class="eyebrow">PRESENTATION DETAILS</p><h2 id="connection-inspector-title">FHIR Connection &amp; Request Inspector</h2></div><button id="connection-inspector-close" class="dialog-close" type="button" aria-label="Close connection inspector">×</button></div>
+    <dl class="connection-details"><dt>Active mode</dt><dd id="connection-mode">Synthetic Demo</dd><dt>FHIR server</dt><dd id="connection-server">Not connected</dd><dt>Granted scopes</dt><dd id="connection-scopes">Not applicable in demo mode</dd></dl>
+    <h3>FHIR resource endpoints fetched</h3><p id="connection-empty">No live FHIR requests have been made in this session.</p><ul id="connection-endpoints" class="connection-endpoints"></ul>
+    <p class="connection-notice">MyVisit is informational and educational only. It is not for emergencies or clinical diagnosis. Synthetic or sandbox data only; no real PHI.</p>
+  </dialog>
 </body>
 </html>

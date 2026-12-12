@@ -57,9 +57,13 @@ const patients = [
 
 const $ = (selector) => document.querySelector(selector);
 const SESSION_KEY = 'myvisit.patient';
+const MODE_KEY = 'myvisit.mode';
 const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (character) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
 const speech = { utterance: null, paused: false };
 const contrastKey = 'myvisit.highContrast';
+let activeMode = 'demo';
+let activeSmartClient = null;
+let fetchedEndpoints = [];
 
 function statusBadge(status, kind = '') {
   const value = String(status).toLocaleLowerCase();
@@ -89,39 +93,44 @@ function showPortal(patient) {
   $('#login-screen').classList.add('screen-hidden');
   $('#app-shell').classList.remove('screen-hidden');
   renderPatient(patient);
+  $('#mode-tag').textContent = activeMode === 'smart' ? 'SANDBOX' : 'DEMO';
+  $('.privacy-label').innerHTML = `<span class="lock" aria-hidden="true">▣</span> ${activeMode === 'smart' ? 'Connected sandbox' : 'Secure demo view'}`;
   $('#skip-link').href = '#main-content';
   $('#patient-name').focus();
 }
 
 function renderPatient(patient) {
+  const fromSmart = patient.source === 'smart';
+  const emptyMessage = (section) => `No ${section} records were returned by the connected EHR.`;
   const firstName = patient.name.split(' ')[0];
   $('#patient-name').textContent = patient.name;
-  $('#patient-demographics').textContent = `${patient.gender} · ${patient.age} years old`;
+  $('#patient-demographics').textContent = `${patient.gender || 'Gender not recorded'} · ${Number.isFinite(patient.age) ? `${patient.age} years old` : 'Age not recorded'}`;
   $('#patient-initials').textContent = patient.name.split(' ').map((part) => part[0]).join('').slice(0,2).toUpperCase();
   $('#first-name').textContent = firstName;
   $('#visit-date').textContent = patient.visitDate;
-  $('#encounter-detail').textContent = `${patient.encounter} · ${ATTENDING} · ${CLINIC}`;
-  $('#hpi-content').innerHTML = patient.hpi.map((paragraph) => `<p class="hpi-paragraph">${escapeHTML(paragraph)}</p>`).join('');
-  $('#vitals-recorded').textContent = `Recorded ${patient.vitalsDate}`;
-  $('#summary-vitals-date').textContent = `Recorded ${patient.vitalsDate}`;
-  $('#summary-vitals').textContent = `${patient.vitals[0][1]} ${patient.vitals[0][2]} blood pressure`;
+  $('#encounter-detail').textContent = fromSmart ? patient.encounter : `${patient.encounter} · ${ATTENDING} · ${CLINIC}`;
+  $('#hpi-content').innerHTML = patient.hpi.length ? patient.hpi.map((paragraph) => `<p class="hpi-paragraph">${escapeHTML(paragraph)}</p>`).join('') : `<p class="hpi-paragraph">${escapeHTML(emptyMessage('visit narrative'))}</p>`;
+  const vitalDateLabel = fromSmart && !patient.vitals.length ? 'No vital readings returned by the connected EHR' : `Recorded ${patient.vitalsDate}`;
+  $('#vitals-recorded').textContent = vitalDateLabel;
+  $('#summary-vitals-date').textContent = vitalDateLabel;
+  $('#summary-vitals').textContent = patient.vitals.length ? `${patient.vitals[0][1]} ${patient.vitals[0][2]} ${patient.vitals[0][0].toLocaleLowerCase()}` : 'No recent vitals returned';
   $('#summary-plan').textContent = patient.careSummary;
   const upcoming = patient.appointments.find((appointment) => appointment.upcoming);
   $('#summary-next').textContent = upcoming ? upcoming.reason : 'No upcoming appointment';
   $('#summary-next-date').textContent = upcoming ? `${upcoming.date} · ${upcoming.time}` : 'See your care team when needed';
-  $('#vitals-grid').innerHTML = patient.vitals.map(([label,value,unit,note]) => {
+  $('#vitals-grid').innerHTML = patient.vitals.length ? patient.vitals.map(([label,value,unit,note,badge]) => {
     const withinRange = /in range|expected for age/i.test(note);
-    return `<div class="vital"><span class="vital-label">${escapeHTML(label)}</span><strong>${escapeHTML(value)} <span>${escapeHTML(unit)}</span></strong>${statusBadge(withinRange ? 'In range' : 'Review')}<span class="vital-note">${escapeHTML(note)}</span></div>`;
-  }).join('');
-  $('#ros-list').innerHTML = patient.ros.map(([system,note,state]) => `<div class="finding-row"><div><div class="finding-system">${escapeHTML(system)}</div><span class="finding-note">${escapeHTML(note)}</span></div>${statusBadge(state)}</div>`).join('');
-  $('#exam-list').innerHTML = patient.exam.map(([system,note]) => `<div class="exam-row"><strong class="exam-system">${escapeHTML(system)}</strong><span class="exam-note">${escapeHTML(note)}</span></div>`).join('');
-  $('#plan-content').innerHTML = patient.plan.map((paragraph) => `<p class="plan-paragraph">${escapeHTML(paragraph)}</p>`).join('');
+    return `<div class="vital"><span class="vital-label">${escapeHTML(label)}</span><strong>${escapeHTML(value)} <span>${escapeHTML(unit)}</span></strong>${statusBadge(badge || (withinRange ? 'In range' : 'Review'))}<span class="vital-note">${escapeHTML(note)}</span></div>`;
+  }).join('') : `<p class="appointment-empty">${escapeHTML(emptyMessage('vital sign'))}</p>`;
+  $('#ros-list').innerHTML = patient.ros.length ? patient.ros.map(([system,note,state]) => `<div class="finding-row"><div><div class="finding-system">${escapeHTML(system)}</div><span class="finding-note">${escapeHTML(note)}</span></div>${statusBadge(state)}</div>`).join('') : `<p class="appointment-empty">${escapeHTML(emptyMessage('review-of-systems'))}</p>`;
+  $('#exam-list').innerHTML = patient.exam.length ? patient.exam.map(([system,note]) => `<div class="exam-row"><strong class="exam-system">${escapeHTML(system)}</strong><span class="exam-note">${escapeHTML(note)}</span></div>`).join('') : `<p class="appointment-empty">${escapeHTML(emptyMessage('physical examination'))}</p>`;
+  $('#plan-content').innerHTML = patient.plan.length ? patient.plan.map((paragraph) => `<p class="plan-paragraph">${escapeHTML(paragraph)}</p>`).join('') : `<p class="plan-paragraph">${escapeHTML(emptyMessage('care plan'))}</p>`;
   $('#plan-followup').textContent = patient.followup;
-  $('#attending-line').textContent = `Attending physician: ${ATTENDING} · ${CLINIC}`;
-  $('#medication-list').innerHTML = patient.medications.length ? patient.medications.map(([name,dose,frequency,instruction,prescriber]) => `<div class="med-row"><div class="med-name">${escapeHTML(name)}</div><span class="med-detail">${escapeHTML(dose)} · ${escapeHTML(frequency)}</span><div class="med-instruction">${escapeHTML(instruction)}</div><span class="med-prescriber">Prescribed by ${escapeHTML(prescriber)} · ${CLINIC}</span></div>`).join('') : '<p class="appointment-empty">No current medications are listed.</p>';
-  $('#vaccine-list').innerHTML = patient.vaccines.map(([name,date,status]) => `<div class="vaccine-row"><div><div class="vaccine-name">${escapeHTML(name)}</div><span class="vaccine-date">${escapeHTML(date)}</span></div>${statusBadge(status)}</div>`).join('');
-  $('#condition-list').innerHTML = patient.conditions.map(([name,onset,status]) => `<div class="condition-row"><div><div class="condition-name">${escapeHTML(name)}</div><span class="condition-meta">${escapeHTML(onset)}</span></div>${statusBadge(status)}</div>`).join('');
-  $('#appointment-content').innerHTML = `<h4 class="list-label">Upcoming appointments</h4>${renderAppointments(patient.appointments.filter((item) => item.upcoming),'No upcoming appointments are listed.')}<h4 class="list-label previous-label">Previous appointments</h4>${renderAppointments(patient.appointments.filter((item) => !item.upcoming),'No previous appointments are listed.')}`;
+  $('#attending-line').textContent = fromSmart ? 'Care team details were not included in the requested FHIR resources.' : `Attending physician: ${ATTENDING} · ${CLINIC}`;
+  $('#medication-list').innerHTML = patient.medications.length ? patient.medications.map(([name,dose,frequency,instruction,prescriber]) => `<div class="med-row"><div class="med-name">${escapeHTML(name)}</div><span class="med-detail">${escapeHTML(dose)} · ${escapeHTML(frequency)}</span><div class="med-instruction">${escapeHTML(instruction)}</div><span class="med-prescriber">Prescribed by ${escapeHTML(prescriber)}${fromSmart ? '' : ` · ${CLINIC}`}</span></div>`).join('') : `<p class="appointment-empty">${escapeHTML(fromSmart ? emptyMessage('medication') : 'No current medications are listed.')}</p>`;
+  $('#vaccine-list').innerHTML = patient.vaccines.length ? patient.vaccines.map(([name,date,status]) => `<div class="vaccine-row"><div><div class="vaccine-name">${escapeHTML(name)}</div><span class="vaccine-date">${escapeHTML(date)}</span></div>${statusBadge(status)}</div>`).join('') : `<p class="appointment-empty">${escapeHTML(emptyMessage('immunization'))}</p>`;
+  $('#condition-list').innerHTML = patient.conditions.length ? patient.conditions.map(([name,onset,status]) => `<div class="condition-row"><div><div class="condition-name">${escapeHTML(name)}</div><span class="condition-meta">${escapeHTML(onset)}</span></div>${statusBadge(status)}</div>`).join('') : `<p class="appointment-empty">${escapeHTML(emptyMessage('condition'))}</p>`;
+  $('#appointment-content').innerHTML = `<h4 class="list-label">Upcoming appointments</h4>${renderAppointments(patient.appointments.filter((item) => item.upcoming),fromSmart ? emptyMessage('upcoming appointment') : 'No upcoming appointments are listed.')}<h4 class="list-label previous-label">Previous appointments</h4>${renderAppointments(patient.appointments.filter((item) => !item.upcoming),fromSmart ? emptyMessage('previous appointment') : 'No previous appointments are listed.')}`;
   $('#lab-test-content').innerHTML = renderLabResults(patient.tests);
   document.querySelectorAll('.accordion').forEach(syncAccordionState);
   addReadSectionButtons();
@@ -141,7 +150,7 @@ function renderLabResults(tests) {
     return `<article class="test-row"><div><div class="test-name">${escapeHTML(test.name)}</div><span class="test-detail">${escapeHTML(test.detail)}</span><span class="test-date">${escapeHTML(test.date)}</span></div>${statusBadge(test.status,resultClass)}</article>`;
   }).join('')}</div>`;
   const positiveGroup = `<details class="result-group positive-group" id="positive-results" ${positive.length ? 'open' : ''}><summary aria-expanded="${positive.length > 0}" aria-controls="positive-results-content">Positive / abnormal results <span class="result-count">${positive.length}</span></summary><div id="positive-results-content">${positive.length ? rows(positive) : '<p class="test-empty">No positive or abnormal results.</p>'}</div></details>`;
-  const otherGroup = `<details class="result-group normal-group" id="other-results"><summary aria-expanded="false" aria-controls="other-results-content">Normal, negative &amp; pending <span class="result-count">${other.length}</span></summary><div id="other-results-content">${other.length ? rows(other) : '<p class="test-empty">No other tests to display.</p>'}</div></details>`;
+  const otherGroup = `<details class="result-group normal-group" id="other-results"><summary aria-expanded="false" aria-controls="other-results-content">Other results (normal, negative, or pending) <span class="result-count">${other.length}</span></summary><div id="other-results-content">${other.length ? rows(other) : '<p class="test-empty">No other tests to display.</p>'}</div></details>`;
   const readHidden = !('speechSynthesis' in window) || !window.SpeechSynthesisUtterance;
   return `<button class="read-section lab-read" type="button" data-read-section="lab-tests" aria-label="Read lab orders and in-clinic tests aloud" ${readHidden ? 'hidden' : ''}><span aria-hidden="true">◖))</span> Read section</button>${positiveGroup}${otherGroup}`;
 }
@@ -269,8 +278,10 @@ function renderAppointments(appointments, emptyText) {
   if (!appointments.length) return `<p class="appointment-empty">${escapeHTML(emptyText)}</p>`;
   return `<div class="appointment-list">${appointments.map((appointment) => {
     const date = new Date(`${appointment.date} 12:00:00`);
-    const month = date.toLocaleString('en-US',{month:'short'}).toUpperCase();
-    return `<article class="appointment"><div class="appointment-date"><strong>${date.getDate()}</strong>${month}</div><div class="appointment-details"><strong>${escapeHTML(appointment.reason)} · ${escapeHTML(appointment.time)}</strong><p>${escapeHTML(appointment.provider)} · ${escapeHTML(appointment.clinic)}</p><p>${escapeHTML(appointment.date)}</p></div></article>`;
+    const dateIsValid = !Number.isNaN(date.getTime());
+    const month = dateIsValid ? date.toLocaleString('en-US',{month:'short'}).toUpperCase() : 'DATE';
+    const day = dateIsValid ? date.getDate() : '—';
+    return `<article class="appointment"><div class="appointment-date"><strong>${day}</strong>${month}</div><div class="appointment-details"><strong>${escapeHTML(appointment.reason)} · ${escapeHTML(appointment.time)}</strong><p>${escapeHTML(appointment.provider)} · ${escapeHTML(appointment.clinic)}</p><p>${escapeHTML(appointment.date)}</p></div></article>`;
   }).join('')}</div>`;
 }
 
@@ -285,6 +296,212 @@ function applySearch(query) {
     if (section.matches('details') && term && matched) section.open = true;
   });
   $('#search-status').textContent = term ? (matches ? `${matches} section${matches === 1 ? '' : 's'} match “${query.trim()}”.` : `No sections match “${query.trim()}”. Try another term.`) : '';
+}
+
+const resourceEntries = (bundle) => Array.isArray(bundle?.entry) ? bundle.entry.map((entry) => entry.resource).filter(Boolean) : [];
+const displayCoding = (concept, fallback = '') => concept?.text || concept?.coding?.find((coding) => coding.display)?.display || fallback;
+const resourceDate = (value) => {
+  if (!value) return 'Date not provided by EHR';
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? 'Date not provided by EHR' : parsed.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+};
+const referenceDisplay = (reference) => reference?.display || reference?.reference?.split('/').at(-1) || '';
+
+function calculatedAge(birthDate) {
+  if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return null;
+  const born = new Date(`${birthDate}T00:00:00`);
+  if (Number.isNaN(born.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - born.getFullYear();
+  if (today.getMonth() < born.getMonth() || (today.getMonth() === born.getMonth() && today.getDate() < born.getDate())) age -= 1;
+  return age >= 0 ? age : null;
+}
+
+function valueFromObservation(observation) {
+  const quantity = observation.valueQuantity;
+  if (quantity && quantity.value !== undefined) return { value:String(quantity.value),unit:quantity.unit || quantity.code || '' };
+  if (observation.valueString) return { value:observation.valueString,unit:'' };
+  if (observation.valueCodeableConcept) return { value:displayCoding(observation.valueCodeableConcept,'Result recorded'),unit:'' };
+  return { value:'',unit:'' };
+}
+
+function observationAbnormal(observation) {
+  const components = observation.component || [];
+  const interpretations = [...(observation.interpretation || []),...components.flatMap((component) => component.interpretation || [])];
+  return interpretations.some((concept) => (concept.coding || []).some((coding) => ['A','AA','H','HH','L','LL'].includes(String(coding.code).toUpperCase()) || /abnormal|positive|high|low|detected/i.test(coding.display || '')) || /abnormal|positive|detected/i.test(concept.text || ''));
+}
+
+function observationNormal(observation) {
+  const components = observation.component || [];
+  const interpretations = [...(observation.interpretation || []),...components.flatMap((component) => component.interpretation || [])];
+  return interpretations.some((concept) => (concept.coding || []).some((coding) => ['N','NEG'].includes(String(coding.code).toUpperCase()) || /normal|negative|not detected/i.test(coding.display || '')) || /normal|negative|not detected/i.test(concept.text || ''));
+}
+
+function isNegativeResult(value) {
+  return /\bnegative\b|not detected|not seen|no growth|no abnormality|no evidence of/i.test(String(value || ''));
+}
+
+function isPositiveResult(value) {
+  const text = String(value || '');
+  if (isNegativeResult(text)) return false;
+  return /\bpositive\b|\babnormal\b|\bdetected\b/i.test(text);
+}
+
+function mapVitals(observations) {
+  const vitals = [];
+  const labels = {'8867-4':['Heart rate','bpm'],'8310-5':['Temperature','°C'],'9279-1':['Breathing rate','breaths/min'],'59408-5':['Oxygen level','%'],'39156-5':['BMI','kg/m²'],'8302-2':['Height','cm'],'29463-7':['Weight','kg']};
+  const seen = new Set();
+  const rangeStatus = (observation) => observationAbnormal(observation)
+    ? ['Abnormal result','Review']
+    : observationNormal(observation)
+      ? ['Normal interpretation','In range']
+      : ['The connected EHR did not include an interpretation.','Recorded'];
+  for (const observation of observations) {
+    const codings = (observation.code?.coding || []).map((coding) => coding.code);
+    const components = observation.component || [];
+    const systolic = components.find((item) => item.code?.coding?.some((coding) => coding.code === '8480-6'))?.valueQuantity?.value;
+    const diastolic = components.find((item) => item.code?.coding?.some((coding) => coding.code === '8462-4'))?.valueQuantity?.value;
+    if (systolic !== undefined && diastolic !== undefined) {
+      const [note,badge] = rangeStatus(observation);
+      vitals.push(['Blood pressure',`${systolic}/${diastolic}`,'mmHg',note,badge]);
+      seen.add('8480-6'); seen.add('8462-4');
+    }
+    for (const code of codings) {
+      const label = labels[code];
+      const value = valueFromObservation(observation);
+      if (!label || !value.value || seen.has(code)) continue;
+      const [note,badge] = rangeStatus(observation);
+      vitals.push([label[0],value.value,value.unit || label[1],note,badge]);
+      seen.add(code);
+    }
+  }
+  return vitals;
+}
+
+function mapLabResults(labObservations, reports) {
+  const results = [];
+  for (const observation of labObservations) {
+    const reading = valueFromObservation(observation);
+    const name = displayCoding(observation.code,'Laboratory observation');
+    const interpretation = displayCoding(observation.interpretation?.[0]);
+    const finding = `${interpretation} ${reading.value}`;
+    const abnormal = observationAbnormal(observation) || isPositiveResult(finding);
+    const status = isPositiveResult(finding) ? 'Positive' : abnormal ? 'Abnormal' : isNegativeResult(finding) ? 'Negative' : observationNormal(observation) ? 'Normal' : reading.value ? 'Result available' : ['registered','preliminary'].includes(observation.status) ? 'Pending' : 'Result unavailable';
+    results.push({name,detail:reading.value ? `${reading.value}${reading.unit ? ` ${reading.unit}` : ''}${interpretation ? ` · ${interpretation}` : ''}` : 'No result value was returned by the connected EHR.',status,date:resourceDate(observation.effectiveDateTime || observation.issued || observation.meta?.lastUpdated)});
+  }
+  for (const report of reports) {
+    const name = displayCoding(report.code,'Diagnostic report');
+    const conclusion = report.conclusion || report.conclusionCode?.map((item) => displayCoding(item)).filter(Boolean).join(', ');
+    const abnormal = observationAbnormal(report) || isPositiveResult(conclusion);
+    const status = isPositiveResult(conclusion) ? 'Positive' : abnormal ? 'Abnormal' : isNegativeResult(conclusion) ? 'Negative' : observationNormal(report) ? 'Normal' : report.status === 'preliminary' || report.status === 'registered' ? 'Pending' : conclusion ? 'Result available' : report.status === 'final' ? 'Report available' : 'Pending';
+    results.push({name,detail:conclusion || `Report status: ${report.status || 'not provided by EHR'}.`,status,date:resourceDate(report.effectiveDateTime || report.issued || report.meta?.lastUpdated)});
+  }
+  const unique = new Map();
+  for (const result of results) unique.set(`${result.name.toLocaleLowerCase()}|${result.date}`,result);
+  return [...unique.values()].sort((a,b) => Number(['positive','abnormal'].includes(b.status.toLocaleLowerCase())) - Number(['positive','abnormal'].includes(a.status.toLocaleLowerCase())));
+}
+
+function mapCondition(resource) {
+  const state = resource.clinicalStatus?.coding?.[0]?.code || '';
+  const status = ['resolved','inactive','remission'].includes(state) ? 'Resolved' : state === 'active' ? 'Active' : 'Status not provided';
+  return [displayCoding(resource.code,'Condition recorded'),resource.onsetDateTime ? `Started ${resourceDate(resource.onsetDateTime)}` : `Recorded ${resourceDate(resource.recordedDate)}`,status];
+}
+
+function mapMedication(resource) {
+  const medication = displayCoding(resource.medicationCodeableConcept) || referenceDisplay(resource.medicationReference) || 'Medication recorded';
+  const dosage = resource.dosageInstruction?.[0];
+  const quantity = dosage?.doseAndRate?.[0]?.doseQuantity;
+  const dose = quantity?.value !== undefined ? `${quantity.value} ${quantity.unit || quantity.code || ''}`.trim() : 'Dose not provided by EHR';
+  const frequency = dosage?.text || [dosage?.timing?.code?.text, dosage?.route?.text].filter(Boolean).join(' · ') || 'Instructions not provided by EHR';
+  const instruction = dosage?.patientInstruction || dosage?.additionalInstruction?.map((item) => displayCoding(item)).filter(Boolean).join('; ') || dosage?.text || 'Follow the instructions from your care team.';
+  const prescriber = referenceDisplay(resource.requester) || 'Prescriber not provided by EHR';
+  return [medication,dose,frequency,instruction,prescriber];
+}
+
+function mapImmunization(resource) {
+  const status = resource.status === 'completed' ? 'Recorded' : resource.status === 'not-done' ? 'Not administered' : resource.status ? resource.status[0].toUpperCase() + resource.status.slice(1) : 'Status not provided';
+  return [displayCoding(resource.vaccineCode,'Vaccine recorded'),resourceDate(resource.occurrenceDateTime),status];
+}
+
+function mapAppointment(resource) {
+  const participants = resource.participant || [];
+  const clinician = participants.find((participant) => !/patient/i.test(participant.actor?.reference || '') && participant.actor?.display);
+  const location = participants.find((participant) => /location/i.test(participant.actor?.reference || '') && participant.actor?.display);
+  const start = resource.start || resource.created;
+  const date = start ? new Date(start) : null;
+  const validDate = date && !Number.isNaN(date.getTime());
+  const reason = resource.description || resource.reasonCode?.map((item) => displayCoding(item)).filter(Boolean).join(', ') || 'Appointment';
+  return {date:validDate ? date.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : 'Date not provided',time:validDate ? date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}) : 'Time not provided',provider:referenceDisplay(clinician?.actor) || 'Provider not provided by EHR',clinic:referenceDisplay(location?.actor) || 'Location not provided by EHR',reason,upcoming:validDate && date.getTime() >= Date.now() && !['cancelled','noshow','entered-in-error'].includes(resource.status)};
+}
+
+async function fetchSmartPatient(client) {
+  const patientId = client.patient?.id;
+  if (!patientId) throw new Error('The connected SMART launch did not include a patient context. Start again from the SMART Health IT Launcher.');
+  const safeId = encodeURIComponent(patientId);
+  const requests = [
+    [`Patient/${safeId}`,'patient'],
+    [`Observation?patient=${safeId}&category=vital-signs&_sort=-date&_count=100`,'vitals'],
+    [`Observation?patient=${safeId}&category=laboratory&_sort=-date&_count=100`,'labs'],
+    [`DiagnosticReport?patient=${safeId}&_sort=-date&_count=100`,'reports'],
+    [`Condition?patient=${safeId}&_count=100`,'conditions'],
+    [`MedicationRequest?patient=${safeId}&status=active&_count=100`,'medications'],
+    [`Immunization?patient=${safeId}&_count=100`,'immunizations'],
+    [`Appointment?actor=Patient%2F${safeId}&_sort=date&_count=100`,'appointments']
+  ];
+  const values = await Promise.all(requests.map(async ([endpoint,key]) => {
+    fetchedEndpoints.push(endpoint);
+    try { return [key,await client.request(endpoint)]; }
+    catch (error) { return [key,{error:error.message || 'FHIR request failed'}]; }
+  }));
+  const data = Object.fromEntries(values);
+  const patient = data.patient?.resourceType === 'Patient' ? data.patient : null;
+  if (!patient) throw new Error('The connected EHR did not return a patient record. Confirm Patient.read permission and launch again.');
+  const fullName = patient.name?.map((name) => name.text || [...(name.given || []),name.family].filter(Boolean).join(' ')).find(Boolean) || 'Name not provided by EHR';
+  const age = calculatedAge(patient.birthDate);
+  const vitalsResources = resourceEntries(data.vitals);
+  const vitalDates = vitalsResources.map((item) => item.effectiveDateTime || item.effectivePeriod?.start || item.issued).filter(Boolean).sort().reverse();
+  const appointments = resourceEntries(data.appointments).map(mapAppointment).sort((a,b) => Number(b.upcoming) - Number(a.upcoming));
+  const livePatient = {
+    id:patient.id || patientId,name:fullName,gender:patient.gender ? patient.gender[0].toUpperCase() + patient.gender.slice(1) : '',age,source:'smart',
+    encounter:'Connected EHR patient record',careSummary:'Review recommendations with your care team',visitDate:'Date not provided by EHR',vitalsDate:resourceDate(vitalDates[0]),
+    hpi:[],plan:[],followup:'The connected EHR did not return follow-up instructions. Contact your care team for next steps.',
+    vitals:mapVitals(vitalsResources),ros:[],exam:[],
+    conditions:resourceEntries(data.conditions).map(mapCondition),
+    medications:resourceEntries(data.medications).map(mapMedication),
+    vaccines:resourceEntries(data.immunizations).map(mapImmunization),appointments,
+    tests:mapLabResults(resourceEntries(data.labs),resourceEntries(data.reports))
+  };
+  return livePatient;
+}
+
+function updateConnectionInspector(client = null) {
+  const smartMode = activeMode === 'smart';
+  $('#connection-mode').textContent = smartMode ? 'SMART OAuth 2.0 · sandbox' : 'Synthetic Demo';
+  $('#connection-server').textContent = smartMode ? client?.state?.serverUrl || client?.state?.serverUrlBase || MyVisitSmartConfig.iss : 'Not connected';
+  $('#connection-scopes').textContent = smartMode
+    ? client?.state?.tokenResponse?.scope || `The server did not return granted scopes. Requested: ${MyVisitSmartConfig.scope}`
+    : 'Not applicable in demo mode';
+  $('#connection-endpoints').innerHTML = fetchedEndpoints.length ? fetchedEndpoints.map((endpoint) => `<li><code>${escapeHTML(new URL(endpoint,`${$('#connection-server').textContent.replace(/\/$/,'')}/`).href)}</code></li>`).join('') : '';
+  $('#connection-empty').hidden = fetchedEndpoints.length > 0;
+}
+
+async function completeSmartLaunch() {
+  showLogin('Completing SMART authorization and loading your sandbox chart…');
+  try {
+    activeSmartClient = await MyVisitSmart.ready();
+    activeMode = 'smart';
+    fetchedEndpoints = [];
+    sessionStorage.setItem(MODE_KEY,'smart');
+    sessionStorage.removeItem(SESSION_KEY);
+    const patient = await fetchSmartPatient(activeSmartClient);
+    showPortal(patient);
+    updateConnectionInspector(activeSmartClient);
+  } catch (error) {
+    MyVisitSmart.clearSession();
+    sessionStorage.removeItem(MODE_KEY);
+    activeMode = 'demo';
+    showLogin(error.message || 'MyVisit could not load the connected sandbox record. Check permissions and try again.');
+  }
 }
 
 initializeCredentials();
@@ -305,16 +522,33 @@ $('#login-form').addEventListener('submit',(event) => {
     showLogin('Patient ID or password was not recognized. Use a demo ID and password 123.');
     return;
   }
+  MyVisitSmart.clearSession();
+  sessionStorage.removeItem(MODE_KEY);
+  activeMode = 'demo';
+  activeSmartClient = null;
+  fetchedEndpoints = [];
   sessionStorage.setItem(SESSION_KEY,patient.id);
   $('#login-form').reset();
   showPortal(patient);
+  updateConnectionInspector();
 });
 $('#sign-out').addEventListener('click',() => {
   stopReading(false);
+  MyVisitSmart.clearSession();
   sessionStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(MODE_KEY);
+  activeSmartClient = null;
+  activeMode = 'demo';
+  fetchedEndpoints = [];
+  updateConnectionInspector();
   $('#login-form').reset();
   showLogin();
 });
+$('#connection-inspector-open').addEventListener('click',() => {
+  updateConnectionInspector(activeSmartClient);
+  $('#connection-inspector').showModal();
+});
+$('#connection-inspector-close').addEventListener('click',() => $('#connection-inspector').close());
 $('#sidebar-toggle').addEventListener('click',() => {
   const collapsed = $('#app-shell').classList.toggle('sidebar-collapsed');
   const label = collapsed ? 'Expand MyVisit sidebar' : 'Collapse MyVisit sidebar';
@@ -332,5 +566,15 @@ document.addEventListener('keydown',(event) => {
 
 const activeId = sessionStorage.getItem(SESSION_KEY);
 const activePatient = patients.find((patient) => patient.id === activeId);
-if (activePatient) showPortal(activePatient);
+const oauthParams = new URLSearchParams(window.location.search);
+const completingOAuth = oauthParams.has('code') || oauthParams.has('error') || sessionStorage.getItem(MODE_KEY) === 'smart';
+if (oauthParams.has('error')) {
+  MyVisitSmart.clearSession();
+  sessionStorage.removeItem(MODE_KEY);
+  sessionStorage.removeItem(SESSION_KEY);
+  activeMode = 'demo';
+  showLogin(oauthParams.get('error_description') || 'SMART authorization was not completed. Please try again.');
+}
+else if (completingOAuth) completeSmartLaunch();
+else if (activePatient) { activeMode = 'demo'; showPortal(activePatient); updateConnectionInspector(); }
 else showLogin();
