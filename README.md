@@ -1,8 +1,8 @@
 # MyVisit Patient Portal
 
-A build-free SMART on FHIR R4 patient portal. MyVisit connects to the SMART Health IT sandbox via public-client OAuth 2.0 with PKCE (no client secret is stored) and works with any patient returned by the sandbox, with optional clearly labeled supplemental clinic notes for three synthetic Family Medicine charts (`clinicNotes.js`).
+A build-free SMART on FHIR R4 patient portal. MyVisit connects to the SMART Health IT sandbox via public-client OAuth 2.0 with PKCE (no client secret is stored), works with any patient returned by the sandbox, and provides optional clearly labeled supplemental clinic notes for three Family Medicine patient charts (`Abdul Koepp`, `Bret Abdul Hayes`, and `Luigi Wiegand`).
 
-## Run locally
+## Run Locally
 
 From the repository root on Windows, install the development dependency and start the local server:
 
@@ -13,9 +13,11 @@ npm run dev
 
 Then open `http://localhost:8000/index.html`. The dev server disables caching so edits appear after refresh. SMART authorization requires an HTTP(S) origin; a `file://` URL cannot be used as an OAuth redirect.
 
-## SMART Health IT Launcher
+## SMART Health IT Configuration
 
-Register/configure the public client in the SMART Health IT Launcher with these values:
+Click **Sign in with SMART on FHIR** on `index.html` for a one-click standalone OAuth 2.0 + PKCE launch pre-filtered to the three curated sandbox patients (**Abdul Koepp**, **Bret Abdul Hayes**, and **Luigi Wiegand**).
+
+For external EHR launches from the SMART Health IT Launcher, use these settings:
 
 | Setting | Value |
 | --- | --- |
@@ -23,9 +25,7 @@ Register/configure the public client in the SMART Health IT Launcher with these 
 | Redirect URI | `http://localhost:8000/index.html` |
 | Client ID | `myvisit-smart-app` (or the matching value set in `smartConfig.js`) |
 | FHIR issuer | `https://launch.smarthealthit.org/v/r4/sim/WzMsIjAxOGY0MjhlLTM0ZjYtNDcwNy04MDA5LTVhZDc0MmY5MDFlNywyYTg5ZWU0MC02MDZmLTRkZjItOWU3Ny04MGFlYjEzMDRmNGYsMWFlMDYwNWQtZTViOC00ZDZkLWE5NmQtYzkzZGNiZDU3ZTA2IiwiIiwiQVVUTyIsMCwwLDAsIiIsIiIsIiIsIiIsIiIsIiIsIiIsMCwxLCIiXQ/fhir` |
-| PKCE | Required |
-
-The app callback is the root `index.html`; EHR launches enter through `launch.html` with `iss` and `launch` parameters. The login screen's SMART button navigates to the standalone `launch.html` flow.
+| PKCE | Required (`S256`) |
 
 Requested scope (standalone launch; EHR launches automatically substitute `launch` for `launch/patient`):
 
@@ -33,35 +33,40 @@ Requested scope (standalone launch; EHR launches automatically substitute `launc
 launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Immunization.read patient/Observation.read patient/DiagnosticReport.read patient/Appointment.read patient/CareTeam.read patient/Encounter.read
 ```
 
-The browser loads the official `fhirclient` 3.0.0 bundle from jsDelivr when SMART authorization starts or resumes. The accepted issuer list in `smartConfig.js` defaults to the SMART Health IT sandbox; add only approved synthetic test issuers there. Optional supplemental synthetic visit histories for matching sandbox patient names are editable in `clinicNotes.js`.
+External browser bundles (`fhirclient@3.0.0` and `qrcode@1.5.1`) are lazy-loaded from jsDelivr with SHA-384 Subresource Integrity (`integrity`) verification.
 
-## Live data
+## Clinical Dashboard, IPS & Encrypted QR Health Link
 
-After authorization, MyVisit requests Patient, AllergyIntolerance, vital-sign and laboratory Observations, DiagnosticReports, Conditions, active MedicationRequests, Immunizations, Appointments, CareTeams, and Encounters (gated on granted scopes) from the launch patient compartment. It assembles an IPS FHIR document Bundle locally from the returned resources. The sidebar’s **FHIR Connection & Request Inspector** shows the active mode, server, granted scope, and request URLs.
+After authorization, MyVisit fetches `Patient`, `AllergyIntolerance`, vital-sign and laboratory `Observation`s, `DiagnosticReport`s, `Condition`s, active `MedicationRequest`s, `Immunization`s, `Appointment`s, `CareTeam`s, and `Encounter`s (gated on granted scopes):
 
-In SMART mode, **Create Health Link** builds an A256GCM JWE in the browser and submits only the encrypted document to the configured SHL demo host (`shlCreateEndpoint` in `smartConfig.js`). The viewer URL and decryption key are carried in the resulting `shlink:/` URI. The hosting API must be reachable and accept the configured JSON upload contract; the local static app does not host public links itself.
+- **Visit Diagnosis & Problem List:** Highlights only the current **Visit Diagnosis** in the main visit view and organizes all other ongoing (`Active`) and past (`Resolved`) conditions into the deduplicated **Problem List**.
+- **Recent Vitals:** Displays the single latest reading per vital sign with age-aware clinical range interpretations (`↑ High`, `↓ Low`, `✓ Normal`) and a collapsible **Previous Vital Signs History**.
+- **Lab Results & Previous Visits:** Combines blood work into a single **Lab Results** view (latest reading per test first, with collapsible **Previous Lab History**) and decodes prior History & Physical notes into **Previous Visits**.
+- **Dynamic Care Team:** Resolves care team details from FHIR `CareTeam` → `Patient.generalPractitioner` / `managingOrganization` → latest `Encounter`.
+- **Create Health Link (QR):** Assembles a valid FHIR R4 International Patient Summary (IPS) document `Bundle` in the browser, encrypts it with AES-256-GCM (RFC 7516 JWE), and generates an instant, self-contained scannable **QR code** that opens the built-in encrypted viewer (`summary.html`) with zero external server login required — alongside `.jwe` and `.json` IPS downloads.
+- **Accessibility:** WCAG-aligned scalable typography (Title Case `1rem` / `16px` component headings and `0.875rem` / `14px` component text), High-Contrast Mode, Web Speech API Read Aloud, `prefers-reduced-motion` support, and `Ctrl+K` quick search.
 
-FHIR resources do not guarantee a visit narrative, review of systems, physical examination, plan, or immunization schedule status. Missing visit narrative fields show an empty state. Vaccine entries show the FHIR administration status; MyVisit does not calculate whether a complete vaccine schedule is current. Always confirm care details with the connected care team.
+## Limitations & Data Notice
 
-## Limitations and data notice
-
-MyVisit is informational and educational only, not for emergencies or clinical diagnosis. This demo is intended for synthetic and sandbox patient data only; do not configure production issuers or use real PHI. OAuth is a browser-based public client using PKCE with no stored client secret. Signing out clears the local SMART state and access token from browser storage; it does not request revocation from the authorization server.
+MyVisit is informational and educational only, not for emergencies or clinical diagnosis. This portal is intended for synthetic and sandbox patient data only; do not configure production issuers or use real PHI. Signing out clears local session storage, removes stored OAuth tokens, and strips callback URL parameters; it does not request server-side token revocation.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Demo login, SMART login, patient dashboard, connection inspector, and data notice. |
-| `styles.css` | Existing portal design and styles for SMART controls, launch page, and inspector. |
-| `app.js` | Demo login, FHIR resource mapping, rendering, search, hybrid note matching, and accessibility behavior. |
-| `clinicNotes.js` | Editable synthetic visit histories and chart resources for Abdul Koepp, Bret Abdul Hayes, and Luigi Wiegand. |
-| `smartConfig.js` | Public client ID, requested scopes, callback URI, sandbox issuer allowlist, and client bundle URL. |
-| `smart.js` | Lazy browser-client loading, OAuth authorize/callback helpers, and SMART state cleanup. |
-| `sharing.js` | Browser-side IPS JWE encryption, SHL host upload, QR generation, copy, and viewer link controls. |
+| `index.html` | SMART sign-in, loading screen, clinical dashboard, connection inspector, and QR Health Link dialog. |
+| `summary.html` | Built-in browser-decrypted International Patient Summary viewer opened by QR Health Links. |
 | `launch.html` | SMART EHR launch entry point and standalone authorization page. |
-| `package.json` | Windows-friendly local development server command and `http-server` dependency. |
-| `package-lock.json` | npm lockfile metadata for the local development dependency. |
-| `.gitignore` | Excludes installed `node_modules/` packages. |
-| `favicon.svg` | Maroon stethoscope app icon. |
+| `styles.css` | Portal design system, responsive layout, High-Contrast theme, and WCAG scalable typography. |
+| `app.js` | SMART session lifecycle, scope gating, FHIR R4 mapping, IPS assembly, search, and Read Aloud. |
+| `clinicNotes.js` | Optional labeled synthetic Family Medicine visit supplements for Abdul Koepp, Bret Abdul Hayes, and Luigi Wiegand. |
+| `smartConfig.js` | Public client ID, requested scopes, callback URI, 3-patient sandbox issuer, and SRI hashes. |
+| `smart.js` | Lazy `fhirclient` loader with SRI check, dynamic OAuth launch, and session/URL cleanup. |
+| `sharing.js` | Browser-side AES-256-GCM IPS JWE encryption, QR code generation, and `.jwe` / `.json` downloads. |
 | `health.html` | Static hosting smoke check. |
-| `.nojekyll` | Serves files as-is on GitHub Pages. |
+| `favicon.svg` | Maroon stethoscope app icon. |
+| `assets/assets-login-hero.jpeg` | Family Medicine exam-room sign-in hero photo. |
+| `package.json` | Local Windows-friendly `http-server` development script (`npm run dev`). |
+| `package-lock.json` | npm lockfile metadata for the local development server. |
+| `.gitignore` | Excludes `node_modules/`. |
+| `.nojekyll` | Serves static files as-is on GitHub Pages. |

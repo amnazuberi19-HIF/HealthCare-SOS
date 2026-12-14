@@ -9,6 +9,18 @@ function normalizePatientName(value) {
   return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase()
     .replace(/\b(mr|mrs|ms|miss|dr)\.?\s*/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
 }
+function cleanPersonName(value) {
+  return String(value || '').replace(/\b([A-Za-zÀ-ÖØ-öø-ÿ]{2,})\d{1,4}\b/g, '$1').replace(/\s+/g, ' ').trim();
+}
+function cleanNoteSyntheticNames(value) {
+  return String(value || '').replace(/\b([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+)\d{1,4}\b/g, '$1');
+}
+function cleanClinicalLabel(value) {
+  return String(value || '')
+    .replace(/\s*\((?:disorder|finding|procedure|situation|regime\/therapy|morphologic abnormality|physical object|qualifier value|observable entity|event)\)\s*/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 function safeUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   const bytes = new Uint8Array(16);
@@ -188,7 +200,7 @@ function renderPatient(patient) {
     ? patient.allergies.map(([name, reaction, status]) => `<div class="condition-row"><div><div class="condition-name">${escapeHTML(name)}</div><span class="condition-meta">${escapeHTML(reaction)}</span></div>${statusBadge(status)}</div>`).join('')
     : `<p class="appointment-empty">${escapeHTML(emptyMessage('allergy or intolerance', skipped.allergies))}</p>`;
   $('#appointment-content').innerHTML = `<h4 class="list-label">Upcoming Appointments</h4>${renderAppointments(patient.appointments.filter((item) => item.upcoming), emptyMessage('upcoming appointment', skipped.appointments))}<h4 class="list-label previous-label">Previous Appointments</h4>${renderAppointments(patient.appointments.filter((item) => !item.upcoming), emptyMessage('previous appointment', skipped.appointments))}`;
-  $('#lab-test-content').innerHTML = renderLabResults(patient.tests, Boolean(skipped.labs && skipped.reports));
+  $('#lab-test-content').innerHTML = renderLabResults(patient.tests, Boolean(skipped.labs && skipped.reports), patient.labHistory || []);
   $('#previous-visit-content').innerHTML = renderPreviousVisits(patient.previousVisits || [], Boolean(skipped.reports && skipped.encounters));
   document.querySelectorAll('.accordion').forEach(syncAccordionState);
   addReadSectionButtons();
@@ -200,7 +212,13 @@ function renderPatient(patient) {
   applySearch('');
 }
 
-function renderLabResults(tests, skipped = false) {
+function renderLabRow(test) {
+  const statusLower = String(test.status || '').toLocaleLowerCase();
+  const resultClass = statusLower === 'pending' ? 'pending' : (['positive','abnormal','high'].includes(statusLower) ? 'positive' : '');
+  return `<article class="test-row"><div><div class="test-name">${escapeHTML(test.name)}</div><span class="test-detail">${escapeHTML(test.detail)}</span><span class="test-date">${escapeHTML(test.date)}</span></div>${test.status ? statusBadge(test.status, resultClass) : ''}</article>`;
+}
+
+function renderLabResults(tests, skipped = false, history = []) {
   if (skipped && !tests.length) {
     return '<p class="appointment-empty">Access to blood work records was not granted by the connected EHR.</p>';
   }
@@ -208,16 +226,16 @@ function renderLabResults(tests, skipped = false) {
     return '<p class="appointment-empty">No blood work results were returned by the connected EHR.</p>';
   }
   const readHidden = !('speechSynthesis' in window) || !window.SpeechSynthesisUtterance;
-  const rows = tests.map((test) => {
-    const statusLower = String(test.status || '').toLocaleLowerCase();
-    const resultClass = statusLower === 'pending' ? 'pending' : (['positive','abnormal','high'].includes(statusLower) ? 'positive' : '');
-    return `<article class="test-row"><div><div class="test-name">${escapeHTML(test.name)}</div><span class="test-detail">${escapeHTML(test.detail)}</span><span class="test-date">${escapeHTML(test.date)}</span></div>${test.status ? statusBadge(test.status, resultClass) : ''}</article>`;
-  }).join('');
-  return `<button class="read-section lab-read" type="button" data-read-section="lab-tests" aria-label="Read lab results aloud" ${readHidden ? 'hidden' : ''}><span aria-hidden="true">◖))</span> Read section</button><div class="result-list combined-lab-list">${rows}</div>`;
+  const rows = tests.map(renderLabRow).join('');
+  const historyMarkup = history.length
+    ? `<details class="accordion vitals-history lab-history"><summary aria-expanded="false">Previous Lab History (${history.length})</summary><div class="accordion-content"><div class="result-list combined-lab-list">${history.map(renderLabRow).join('')}</div></div></details>`
+    : '';
+  return `<button class="read-section lab-read" type="button" data-read-section="lab-tests" aria-label="Read lab results aloud" ${readHidden ? 'hidden' : ''}><span aria-hidden="true">◖))</span> Read section</button><div class="result-list combined-lab-list">${rows}</div>${historyMarkup}`;
 }
 
 function formatClinicalNoteHtml(rawText) {
-  const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+  const cleanedText = cleanNoteSyntheticNames(cleanClinicalLabel(rawText));
+  const lines = String(cleanedText || '').replace(/\r\n/g, '\n').split('\n');
   const blocks = [];
   let bullets = [];
   const flushBullets = () => {
@@ -469,18 +487,20 @@ function extractPatientIdentity(patient) {
     [name.family, ...(name.given || [])].filter(Boolean).join(' ')
   ]).filter(Boolean);
   const primary = sorted[0];
-  const fullName = primary
+  const rawFullName = primary
     ? ([...(primary.given || []), primary.family].filter(Boolean).join(' ') || primary.text || candidateStrings[0] || '')
     : (candidateStrings[0] || '');
-  const firstName = primary?.given?.[0] || (fullName ? fullName.split(/\s+/)[0] : '');
+  const fullName = cleanPersonName(rawFullName);
+  const firstName = cleanPersonName(primary?.given?.[0] || (fullName ? fullName.split(/\s+/)[0] : ''));
   const initials = fullName
     ? fullName.split(/\s+/).filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase()
     : '—';
+  const cleanedCandidates = candidateStrings.map(cleanPersonName).filter(Boolean);
   return {
     fullName: fullName || 'Name not provided by EHR',
     firstName,
     initials,
-    candidateStrings
+    candidateStrings: [...new Set([...cleanedCandidates, ...candidateStrings])]
   };
 }
 
@@ -829,6 +849,24 @@ function mapLabResults(labObservations, reports) {
   return results.sort((a, b) => b.timestamp - a.timestamp);
 }
 
+function splitLatestAndHistoricalLabs(allLabs) {
+  const byTest = new Map();
+  for (const item of allLabs) {
+    const testKey = item.name.toLocaleLowerCase().trim();
+    if (!byTest.has(testKey)) byTest.set(testKey, []);
+    byTest.get(testKey).push(item);
+  }
+  const current = [];
+  const history = [];
+  for (const list of byTest.values()) {
+    list.sort((a, b) => b.timestamp - a.timestamp);
+    current.push(list[0]);
+    history.push(...list.slice(1));
+  }
+  current.sort((a, b) => b.timestamp - a.timestamp);
+  history.sort((a, b) => b.timestamp - a.timestamp);
+  return { current, history };
+}
 function decodeBase64Utf8(base64Value) {
   try {
     const clean = String(base64Value || '').replace(/\s+/g, '');
@@ -858,14 +896,15 @@ function mapPreviousVisits(reports, encounters) {
     const form = (report.presentedForm || []).find((item) => item?.data);
     const noteText = form ? decodeBase64Utf8(form.data) : (report.conclusion || '');
     const encReason = displayCoding(linkedEnc?.reasonCode?.[0]) || displayCoding(linkedEnc?.type?.[0]) || '';
-    const baseTitle = displayCoding(report.code, 'History and physical note');
-    const cleanReason = encReason.replace(/\s*\((?:procedure|disorder|finding)\)\s*/gi, '').trim();
+    const baseTitle = cleanClinicalLabel(displayCoding(report.code, 'History and physical note'));
+    const cleanReason = cleanClinicalLabel(encReason);
     const title = cleanReason && !baseTitle.toLocaleLowerCase().includes(cleanReason.toLocaleLowerCase())
       ? `${baseTitle} · ${cleanReason}`
       : baseTitle;
-    const clinician = (report.performer || []).map(readableReferenceDisplay).find(Boolean)
+    const rawClinician = (report.performer || []).map(readableReferenceDisplay).find(Boolean)
       || (linkedEnc?.participant || []).map((p) => readableReferenceDisplay(p.individual)).find(Boolean)
       || '';
+    const clinician = cleanPersonName(rawClinician);
     const organization = readableReferenceDisplay(linkedEnc?.serviceProvider);
     noteItems.push({
       title,
@@ -886,8 +925,9 @@ function mapPreviousVisits(reports, encounters) {
   return sortedEncounters.slice(1).map((enc) => {
     const rawDate = dateOf(enc);
     const reason = displayCoding(enc.reasonCode?.[0]) || displayCoding(enc.type?.[0]) || enc.class?.display || 'Previous clinic visit';
-    const title = reason.replace(/\s*\((?:procedure|disorder|finding)\)\s*/gi, '').trim() || 'Previous clinic visit';
-    const clinician = (enc.participant || []).map((p) => readableReferenceDisplay(p.individual)).find(Boolean) || '';
+    const title = cleanClinicalLabel(reason) || 'Previous clinic visit';
+    const rawClinician = (enc.participant || []).map((p) => readableReferenceDisplay(p.individual)).find(Boolean) || '';
+    const clinician = cleanPersonName(rawClinician);
     const organization = readableReferenceDisplay(enc.serviceProvider);
     return {
       title,
@@ -919,7 +959,8 @@ function mapCondition(resource) {
       : resource.recordedDate
         ? `Recorded ${resourceDate(resource.recordedDate)}`
         : 'Date not provided by EHR';
-  return [displayCoding(resource.code, 'Condition recorded'), date, status];
+  const name = cleanClinicalLabel(displayCoding(resource.code, 'Condition recorded')) || 'Condition recorded';
+  return [name, date, status];
 }
 
 function isCurrentVisitDiagnosis(resource, latestEncounter) {
@@ -946,9 +987,13 @@ function splitDiagnosesAndProblemList(conditionResources, latestEncounter, clini
     }
   }
 
+  const problemByName = new Map();
+
   for (const resource of conditionResources) {
     const [name, date, status] = mapCondition(resource);
-    const rawDay = (resource.onsetDateTime || resource.recordedDate || '').slice(0, 10);
+    const rawIso = resource.onsetDateTime || resource.onsetPeriod?.start || resource.recordedDate || '';
+    const rawDay = rawIso.slice(0, 10);
+    const ts = Date.parse(rawIso) || 0;
     const matchesCurrentVisit = isCurrentVisitDiagnosis(resource, latestEncounter)
       && status !== 'Resolved'
       && (Boolean(latestEncounter?.resource?.id) || !latestConditionDay || rawDay === latestConditionDay);
@@ -966,8 +1011,21 @@ function splitDiagnosesAndProblemList(conditionResources, latestEncounter, clini
         });
       }
     } else {
-      problemList.push([name, date, status === 'Active' ? 'Active' : 'Resolved']);
+      const key = name.toLocaleLowerCase();
+      const mappedStatus = status === 'Active' ? 'Active' : 'Resolved';
+      const existing = problemByName.get(key);
+      if (!existing) {
+        problemByName.set(key, { name, date, status: mappedStatus, ts });
+      } else {
+        const nextStatus = (existing.status === 'Active' || mappedStatus === 'Active') ? 'Active' : 'Resolved';
+        const newerDate = ts >= existing.ts ? date : existing.date;
+        problemByName.set(key, { name: existing.name, date: newerDate, status: nextStatus, ts: Math.max(ts, existing.ts) });
+      }
     }
+  }
+
+  for (const item of problemByName.values()) {
+    problemList.push([item.name, item.date, item.status, item.ts]);
   }
 
   // Fallback to matching supplemental visit diagnosis only when the current visit has no live EHR diagnosis
@@ -981,16 +1039,16 @@ function splitDiagnosesAndProblemList(conditionResources, latestEncounter, clini
     }
   }
 
-  // Sort Problem List with Active ongoing problems first, then Resolved past conditions
-  problemList.sort((a, b) => Number(b[2] === 'Active') - Number(a[2] === 'Active'));
+  // Sort Problem List with Active ongoing problems first, then newest Resolved conditions
+  problemList.sort((a, b) => (Number(b[2] === 'Active') - Number(a[2] === 'Active')) || ((b[3] || 0) - (a[3] || 0)));
 
-  return { diagnoses, resolvedConditions: problemList };
+  return { diagnoses, resolvedConditions: problemList.map(([n, d, s]) => [n, d, s]) };
 }
 
 function mapAllergy(resource) {
-  const name = displayCoding(resource.code, 'Allergy or intolerance recorded');
+  const name = cleanClinicalLabel(displayCoding(resource.code, 'Allergy or intolerance recorded')) || 'Allergy or intolerance recorded';
   const reactions = (resource.reaction || []).map((reaction) => {
-    const manifestation = reaction.manifestation?.map((item) => displayCoding(item)).filter(Boolean).join(', ');
+    const manifestation = reaction.manifestation?.map((item) => cleanClinicalLabel(displayCoding(item))).filter(Boolean).join(', ');
     return [manifestation, reaction.severity].filter(Boolean).join(' · ');
   }).filter(Boolean);
   const verification = resource.verificationStatus?.coding?.[0]?.code;
@@ -1015,7 +1073,7 @@ function mapMedication(resource) {
   const dose = quantity?.value !== undefined ? `${quantity.value} ${quantity.unit || quantity.code || ''}`.trim() : 'Dose not provided by EHR';
   const frequency = dosage?.text || [dosage?.timing?.code?.text, dosage?.route?.text].filter(Boolean).join(' · ') || 'Instructions not provided by EHR';
   const instruction = dosage?.patientInstruction || dosage?.additionalInstruction?.map((item) => displayCoding(item)).filter(Boolean).join('; ') || dosage?.text || 'Follow the instructions from your care team.';
-  const prescriber = referenceDisplay(resource.requester) || 'Prescriber not provided by EHR';
+  const prescriber = cleanPersonName(referenceDisplay(resource.requester)) || 'Prescriber not provided by EHR';
   return [medication, dose, frequency, instruction, prescriber];
 }
 
@@ -1034,14 +1092,14 @@ function mapAppointment(resource) {
   const start = resource.start || resource.created;
   const date = start ? new Date(start) : null;
   const validDate = date && !Number.isNaN(date.getTime());
-  const reason = resource.description || resource.reasonCode?.map((item) => displayCoding(item)).filter(Boolean).join(', ') || 'Appointment';
+  const reason = cleanClinicalLabel(resource.description || resource.reasonCode?.map((item) => displayCoding(item)).filter(Boolean).join(', ') || 'Appointment') || 'Appointment';
   return {
     date: validDate ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Date not provided',
     time: validDate ? date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'Time not provided',
     month: validDate ? date.toLocaleString('en-US', { month: 'short' }).toUpperCase() : 'DATE',
     day: validDate ? String(date.getDate()) : '—',
     timestamp: validDate ? date.getTime() : 0,
-    provider: referenceDisplay(clinician?.actor) || 'Provider not provided by EHR',
+    provider: cleanPersonName(referenceDisplay(clinician?.actor)) || 'Provider not provided by EHR',
     clinic: referenceDisplay(location?.actor) || 'Location not provided by EHR',
     reason,
     upcoming: validDate && date.getTime() >= Date.now() && !['cancelled','noshow','entered-in-error'].includes(resource.status)
@@ -1053,7 +1111,8 @@ function mapLatestEncounter(encounters) {
   const dateOf = (encounter) => encounter.period?.start || encounter.period?.end || encounter.meta?.lastUpdated || '';
   const sorted = [...encounters].sort((a, b) => (Date.parse(dateOf(b)) || 0) - (Date.parse(dateOf(a)) || 0));
   const latest = sorted[0];
-  const label = displayCoding(latest.type?.[0]) || displayCoding(latest.reasonCode?.[0]) || latest.class?.display || 'Connected EHR encounter';
+  const rawLabel = displayCoding(latest.type?.[0]) || displayCoding(latest.reasonCode?.[0]) || latest.class?.display || 'Connected EHR encounter';
+  const label = cleanClinicalLabel(rawLabel) || 'Connected EHR encounter';
   const rawDate = dateOf(latest);
   return {
     resource: latest,
@@ -1070,12 +1129,13 @@ function mapCareTeam(careTeams, patient, latestEncounter) {
   const seen = new Set();
   let organization = '';
   const addMember = (name, role = '', org = '') => {
-    const cleanName = String(name || '').trim();
+    const cleanName = cleanPersonName(name);
     if (!cleanName) return;
-    const key = `${cleanName.toLocaleLowerCase()}|${String(role || '').toLocaleLowerCase()}|${String(org || '').toLocaleLowerCase()}`;
+    const cleanRole = cleanClinicalLabel(role);
+    const key = `${cleanName.toLocaleLowerCase()}|${cleanRole.toLocaleLowerCase()}|${String(org || '').toLocaleLowerCase()}`;
     if (seen.has(key)) return;
     seen.add(key);
-    members.push({ name: cleanName, role: String(role || '').trim(), organization: String(org || '').trim() });
+    members.push({ name: cleanName, role: cleanRole, organization: String(org || '').trim() });
   };
   const patientRef = patient?.id ? `Patient/${patient.id}` : '';
   const validTeams = careTeams
@@ -1205,6 +1265,9 @@ async function fetchSmartPatient(client) {
   const careTeam = mapCareTeam(careTeamResources, patient, latestEncounter);
   const { diagnoses, resolvedConditions } = splitDiagnosesAndProblemList(conditionResources, latestEncounter, clinicNote);
 
+  const allBloodLabs = mapLabResults(labResources, reportResources);
+  const splitLabs = splitLatestAndHistoricalLabs(allBloodLabs);
+
   return {
     id: patient.id || patientId,
     name: identity.fullName,
@@ -1234,7 +1297,8 @@ async function fetchSmartPatient(client) {
     vaccines: immunizationResources.map(mapImmunization),
     allergies: allergyResources.map(mapAllergy),
     appointments,
-    tests: mapLabResults(labResources, reportResources),
+    tests: splitLabs.current,
+    labHistory: splitLabs.history,
     previousVisits: mapPreviousVisits(reportResources, encounterResources),
     careTeam
   };
@@ -1343,6 +1407,7 @@ function updateConnectionInspector(client = null) {
 }
 
 async function completeSmartLaunch() {
+  const wasResumingSession = !new URLSearchParams(window.location.search).has('code') && sessionStorage.getItem(MODE_KEY) === 'smart';
   showLoading('Finishing your secure SMART on FHIR connection and loading your chart…');
   try {
     activeSmartClient = await MyVisitSmart.ready();
@@ -1362,7 +1427,11 @@ async function completeSmartLaunch() {
     activeMode = null;
     fetchedEndpoints = [];
     updateConnectionInspector();
-    showLogin(error.message || 'MyVisit could not load the connected sandbox record. Check permissions and try again.');
+    const rawMsg = String(error?.message || '');
+    const friendlyMessage = (wasResumingSession || /\b(401|unauthorized|expired|invalid_grant|no state|token)\b/i.test(rawMsg))
+      ? 'Your SMART session expired or ended. Please sign in again to view your health record.'
+      : (rawMsg || 'MyVisit could not load the connected sandbox record. Check permissions and try again.');
+    showLogin(friendlyMessage);
   }
 }
 

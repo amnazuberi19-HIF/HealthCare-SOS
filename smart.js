@@ -18,6 +18,7 @@
       script.src = config.clientLibrary;
       script.async = true;
       script.crossOrigin = 'anonymous';
+      if (config.clientLibraryIntegrity) script.integrity = config.clientLibraryIntegrity;
       const timeout = window.setTimeout(() => {
         script.remove();
         libraryPromise = null;

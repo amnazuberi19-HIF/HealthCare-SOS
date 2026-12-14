@@ -143,9 +143,10 @@
     if (qrLibraryPromise) return qrLibraryPromise;
     qrLibraryPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js';
+      script.src = window.MyVisitSmartConfig?.qrLibrary || 'https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js';
       script.async = true;
       script.crossOrigin = 'anonymous';
+      script.integrity = window.MyVisitSmartConfig?.qrLibraryIntegrity || 'sha384-HGmnkDZJy7mRkoARekrrj0VjEFSh9a0Z8qxGri/kTTAJkgR8hqD1lHsYSh3JdzRi';
       const timeout = window.setTimeout(() => {
         script.remove();
         qrLibraryPromise = null;
