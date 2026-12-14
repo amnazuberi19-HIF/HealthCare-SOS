@@ -205,13 +205,15 @@ html.smart-loading #smart-loading-screen{display:grid!important}
 .secondary-dl-btn{min-height:38px;padding:7px 10px;font-size:11px}
 @media(max-width:560px){.download-ips-row{grid-template-columns:1fr}.health-link-pill{padding:6px 10px;font-size:10px}}
 .high-contrast .health-link-pill{border:2px solid #000!important;background:#000!important;color:#fff!important;box-shadow:none!important}
-.combined-lab-list{padding:0;max-height:380px;overflow-y:auto;scrollbar-width:thin}
-.previous-visit-list{display:grid;gap:8px;margin-top:6px;max-height:420px;overflow-y:auto;scrollbar-width:thin}
-.previous-visit-item,.previous-visit-card{border:1px solid #ece7e8;border-radius:8px;background:#fcfafa;overflow:hidden}
-.previous-visit-card{display:grid;gap:2px;padding:9px 11px}
-.previous-visit-item>summary{min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;cursor:pointer;list-style:none}
+.combined-lab-list{display:flex;flex-direction:column;padding:0 4px 0 0;max-height:380px;overflow-y:auto;scrollbar-width:thin}
+.combined-lab-list>.test-row{flex:none}
+.previous-visit-list{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding-right:4px;max-height:420px;overflow-y:auto;scrollbar-width:thin}
+.previous-visit-item,.previous-visit-card{flex:none;border:1px solid #ece7e8;border-radius:8px;background:#fcfafa}
+.previous-visit-card{display:flex;flex-direction:column;gap:3px;padding:10px 12px}
+.previous-visit-item>summary{min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:8px;cursor:pointer;list-style:none}
 .previous-visit-item>summary::-webkit-details-marker{display:none}
-.previous-visit-item[open]>summary{border-bottom:1px solid #ece7e8;background:#f7eff1}
+.previous-visit-item[open]>summary{border-bottom:1px solid #ece7e8;border-radius:8px 8px 0 0;background:#f7eff1}
+.previous-visit-body{border-radius:0 0 8px 8px}
 .previous-visit-title{display:block;font-size:10px;font-weight:700;color:var(--ink);line-height:1.35}
 .previous-visit-meta{display:block;margin-top:2px;color:#555b60;font-size:9px;line-height:1.4}
 .previous-visit-toggle{flex:none;padding:3px 7px;border:1px solid rgba(118,35,59,.28);border-radius:999px;background:#fff;color:var(--maroon-dark);font-size:9px;font-weight:700}
