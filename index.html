@@ -7,12 +7,37 @@
   <title>MyVisit | Patient Portal</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./styles.css">
+  <script>
+    try {
+      const p = new URLSearchParams(window.location.search);
+      if (p.has('code') || (!p.has('error') && sessionStorage.getItem('myvisit.mode') === 'smart')) {
+        document.documentElement.classList.add('smart-loading');
+      }
+    } catch {}
+  </script>
   <script src="./smartConfig.js" defer></script>
   <script src="./smart.js" defer></script>
+  <script src="./clinicNotes.js" defer></script>
   <script src="./app.js" defer></script>
+  <script src="./sharing.js" defer></script>
 </head>
 <body>
   <a class="skip-link" id="skip-link" href="#login-screen">Skip to main content</a>
+
+  <section class="smart-loading-screen screen-hidden" id="smart-loading-screen" aria-labelledby="smart-loading-title" role="status" aria-live="polite">
+    <div class="smart-loading-card">
+      <div class="login-brand" aria-hidden="true">
+        <svg class="stethoscope-logo" viewBox="0 0 48 48">
+          <path d="M10 7v11a9 9 0 0 0 18 0V7M6 7h8M24 7h8M19 27v3a8 8 0 0 0 8 8h1a8 8 0 0 0 8-8v-5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="10" cy="7" r="3" fill="currentColor"/><circle cx="28" cy="7" r="3" fill="currentColor"/><circle cx="36" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="3.2"/>
+        </svg>
+        <span>MyVisit</span>
+      </div>
+      <div class="loading-spinner" aria-hidden="true"></div>
+      <h1 id="smart-loading-title">Opening Your Health Record…</h1>
+      <p id="smart-loading-message">Finishing your secure SMART on FHIR connection and loading your chart.</p>
+    </div>
+  </section>
 
   <main class="login-screen" id="login-screen" tabindex="-1" aria-labelledby="login-title">
     <section class="login-panel" aria-labelledby="login-title">
@@ -25,26 +50,17 @@
         <span>MyVisit</span>
       </a>
       <p class="login-kicker">YOUR HEALTH, IN ONE PLACE</p>
-      <h1 id="login-title">Welcome to your visit</h1>
-      <p class="login-intro">Connect to a SMART on FHIR EHR, or use a synthetic demo patient account.</p>
+      <h1 id="login-title">Welcome to Your Visit</h1>
+      <p class="login-intro">Connect securely to your SMART on FHIR EHR sandbox to view your health summary, visit record, and shareable International Patient Summary.</p>
       </header>
-      <form id="login-form" class="login-form">
-        <label for="patient-id">Patient ID</label>
-        <input id="patient-id" name="patient-id" type="text" autocomplete="username" placeholder="e.g. layla.mehmood" required>
-        <label for="patient-password">Password</label>
-        <input id="patient-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+      <div class="smart-login-option">
         <p class="login-error" id="login-error" role="status" aria-live="polite"></p>
-        <button class="login-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
-      </form>
-      <div class="smart-login-option"><p class="smart-divider"><span>or connect your EHR</span></p><button id="smart-launch" class="smart-login-button" type="button" data-smart-launch aria-describedby="smart-launch-status"><span aria-hidden="true">↗</span> Launch / Authorize with SMART on FHIR</button><p class="smart-login-note" id="smart-launch-status" role="status" aria-live="polite" aria-atomic="true">Uses secure public-client OAuth with PKCE. Your EHR controls which records are shared.</p></div>
-      <aside class="demo-credentials" aria-label="Demo patient login credentials">
-        <div class="credentials-heading"><span aria-hidden="true">▣</span><strong>Demo login details</strong></div>
-        <p>Use any patient ID below. The password is <strong>123</strong> for all demo accounts.</p>
-        <ul id="credential-list"></ul>
-      </aside>
-      <p class="demo-disclaimer">MyVisit is informational and educational only, not for emergencies or clinical diagnosis. Synthetic and sandbox data only; no real PHI. SMART uses a public OAuth client with PKCE and no stored client secrets.</p>
+        <button id="smart-launch" class="login-button smart-primary-button" type="button" data-smart-launch aria-describedby="smart-launch-status">Sign in with SMART on FHIR <span aria-hidden="true">↗</span></button>
+        <p class="smart-login-note" id="smart-launch-status" role="status" aria-live="polite" aria-atomic="true">Uses secure public-client OAuth 2.0 with PKCE. Your EHR controls which records are shared.</p>
+      </div>
+      <p class="demo-disclaimer">MyVisit is informational and educational only, not for emergencies or clinical diagnosis. Sandbox and synthetic data only; no real PHI. SMART uses a public OAuth client with PKCE and no stored client secrets.</p>
     </section>
-    <div class="login-art" aria-hidden="true"><div class="art-ring ring-one"></div><div class="art-ring ring-two"></div><div class="art-cross">+</div><div class="art-caption">Care that keeps you connected.</div></div>
+    <div class="login-hero"><img class="login-hero-image" src="./assets/assets-login-hero.jpeg" alt="Family Medicine doctor in maroon scrubs smiling with a mother and child in an exam room" fetchpriority="high"></div>
   </main>
 
   <div class="app-shell screen-hidden" id="app-shell">
@@ -59,27 +75,29 @@
       <div class="side-caption">YOUR CARE</div>
       <nav class="side-nav" id="side-nav" aria-label="Health sections">
         <a class="nav-link active" href="#overview" title="Overview"><span aria-hidden="true">⌂</span><span class="nav-label">Overview</span></a>
-        <a class="nav-link" href="#visit" title="Visit summary"><span aria-hidden="true">▤</span><span class="nav-label">Visit summary</span></a>
+        <a class="nav-link" href="#visit" title="Visit Summary"><span aria-hidden="true">▤</span><span class="nav-label">Visit Summary</span></a>
         <a class="nav-link" href="#vitals" title="Vitals"><span aria-hidden="true">♡</span><span class="nav-label">Vitals</span></a>
-        <a class="nav-link" href="#ros" title="Review of systems"><span aria-hidden="true">◉</span><span class="nav-label">Review of systems</span></a>
+        <a class="nav-link" href="#ros" title="Review of Systems"><span aria-hidden="true">◉</span><span class="nav-label">Review of Systems</span></a>
         <a class="nav-link" href="#examination" title="Examination"><span aria-hidden="true">⌕</span><span class="nav-label">Examination</span></a>
-        <a class="nav-link" href="#plan" title="Care plan"><span aria-hidden="true">✦</span><span class="nav-label">Care plan</span></a>
+        <a class="nav-link" href="#diagnosis" title="Visit Diagnosis"><span aria-hidden="true">✚</span><span class="nav-label">Visit Diagnosis</span></a>
+        <a class="nav-link" href="#plan" title="Care Plan"><span aria-hidden="true">✦</span><span class="nav-label">Care Plan</span></a>
       </nav>
       <div class="sidebar-bottom">
         <section class="accessibility-tools" aria-labelledby="accessibility-heading">
           <p id="accessibility-heading" class="side-caption">ACCESSIBILITY</p>
-          <button id="contrast-toggle" class="sidebar-tool" type="button" aria-pressed="false" aria-label="Enable high contrast mode"><span aria-hidden="true">◐</span><span class="tool-label">High-contrast mode</span></button>
+          <button id="contrast-toggle" class="sidebar-tool" type="button" aria-pressed="false" aria-label="Enable high contrast mode"><span aria-hidden="true">◐</span><span class="tool-label">High-Contrast Mode</span></button>
           <div class="read-aloud" id="read-aloud-controls">
-            <p class="tool-heading"><span aria-hidden="true">◖))</span><strong>Read full visit summary</strong></p>
+            <p class="tool-heading"><span aria-hidden="true">◖))</span><strong>Read Full Visit Summary</strong></p>
             <div class="speech-actions"><button id="speech-play" type="button" aria-label="Play or resume reading">Play</button><button id="speech-pause" type="button" aria-label="Pause reading">Pause</button><button id="speech-stop" type="button" aria-label="Stop reading">Stop</button></div>
             <label class="speech-speed-label" for="speech-speed">Speech speed</label>
             <select id="speech-speed" aria-label="Speech speed"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select>
           </div>
           <p id="accessibility-status" class="accessibility-status" role="status" aria-live="polite"></p>
         </section>
-        <div class="sidebar-note"><span class="secure-icon" aria-hidden="true">✓</span><div><strong>Your health, in one place</strong><p>Private demo with fictional sample records.</p></div></div>
+        <div class="sidebar-note"><span class="secure-icon" aria-hidden="true">✓</span><div><strong>Your health, in one place</strong><p>Connected via SMART on FHIR R4 sandbox.</p></div></div>
         <a class="sidebar-link" href="./health.html" title="Service status">Service status <span class="status-dot"></span></a>
         <button id="connection-inspector-open" class="sidebar-link inspector-link" type="button" aria-haspopup="dialog" aria-controls="connection-inspector">FHIR Connection &amp; Request Inspector</button>
+        <button id="create-health-link" class="sidebar-link health-link-button" type="button" data-create-health-link aria-haspopup="dialog" aria-controls="health-link-dialog" hidden><span aria-hidden="true">▦</span><span class="health-link-label">Create Health Link (QR)</span></button>
         <button id="sign-out" class="sidebar-signout" type="button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"/></svg><span class="signout-label">Sign out</span></button>
       </div>
     </aside>
@@ -90,15 +108,18 @@
           <svg class="ecg-wave" viewBox="0 0 1200 100" preserveAspectRatio="none" focusable="false"><g class="ecg-trace-flow"><path class="ecg-trace-segment" d="M0 50 H21 C27 50 28 44 33 44 S40 50 45 50 H50 L53 53 L56 17 L61 63 L65 50 H80 C87 50 87 42 95 42 S104 50 111 50 H135 C141 50 142 44 147 44 S154 50 159 50 H164 L167 53 L170 19 L175 63 L179 50 H194 C201 50 201 42 209 42 S218 50 225 50 H261 C267 50 268 44 273 44 S280 50 285 50 H290 L293 53 L296 16 L301 63 L305 50 H320 C327 50 327 42 335 42 S344 50 351 50 H376 C382 50 383 44 388 44 S395 50 400 50 H405 L408 53 L411 18 L416 63 L420 50 H435 C442 50 442 42 450 42 S459 50 466 50 H505 C511 50 512 44 517 44 S524 50 529 50 H534 L537 53 L540 15 L545 63 L549 50 H564 C571 50 571 42 579 42 S588 50 595 50 H621 C627 50 628 44 633 44 S640 50 645 50 H650 L653 53 L656 19 L661 63 L665 50 H680 C687 50 687 42 695 42 S704 50 711 50 H746 C752 50 753 44 758 44 S765 50 770 50 H775 L778 53 L781 17 L786 63 L790 50 H805 C812 50 812 42 820 42 S829 50 836 50 H865 C871 50 872 44 877 44 S884 50 889 50 H894 L897 53 L900 16 L905 63 L909 50 H924 C931 50 931 42 939 42 S948 50 955 50 H990 C996 50 997 44 1002 44 S1009 50 1014 50 H1019 L1022 53 L1025 18 L1030 63 L1034 50 H1049 C1056 50 1056 42 1064 42 S1073 50 1080 50 H1109 C1115 50 1116 44 1121 44 S1128 50 1133 50 H1138 L1141 53 L1144 17 L1149 63 L1153 50 H1168 C1175 50 1175 42 1183 42 S1192 50 1199 50 H1200"/><path class="ecg-trace-segment" d="M0 50 H21 C27 50 28 44 33 44 S40 50 45 50 H50 L53 53 L56 17 L61 63 L65 50 H80 C87 50 87 42 95 42 S104 50 111 50 H135 C141 50 142 44 147 44 S154 50 159 50 H164 L167 53 L170 19 L175 63 L179 50 H194 C201 50 201 42 209 42 S218 50 225 50 H261 C267 50 268 44 273 44 S280 50 285 50 H290 L293 53 L296 16 L301 63 L305 50 H320 C327 50 327 42 335 42 S344 50 351 50 H376 C382 50 383 44 388 44 S395 50 400 50 H405 L408 53 L411 18 L416 63 L420 50 H435 C442 50 442 42 450 42 S459 50 466 50 H505 C511 50 512 44 517 44 S524 50 529 50 H534 L537 53 L540 15 L545 63 L549 50 H564 C571 50 571 42 579 42 S588 50 595 50 H621 C627 50 628 44 633 44 S640 50 645 50 H650 L653 53 L656 19 L661 63 L665 50 H680 C687 50 687 42 695 42 S704 50 711 50 H746 C752 50 753 44 758 44 S765 50 770 50 H775 L778 53 L781 17 L786 63 L790 50 H805 C812 50 812 42 820 42 S829 50 836 50 H865 C871 50 872 44 877 44 S884 50 889 50 H894 L897 53 L900 16 L905 63 L909 50 H924 C931 50 931 42 939 42 S948 50 955 50 H990 C996 50 997 44 1002 44 S1009 50 1014 50 H1019 L1022 53 L1025 18 L1030 63 L1034 50 H1049 C1056 50 1056 42 1064 42 S1073 50 1080 50 H1109 C1115 50 1116 44 1121 44 S1128 50 1133 50 H1138 L1141 53 L1144 17 L1149 63 L1153 50 H1168 C1175 50 1175 42 1183 42 S1192 50 1199 50 H1200" transform="translate(1200 0)"/></g></svg>
         </div>
         <div class="patient-identity patient-pill" aria-live="polite">
-          <div class="avatar" id="patient-initials" aria-hidden="true">LM</div>
-          <div class="identity-copy"><div class="eyebrow">MYVISIT PATIENT PORTAL <span class="demo-tag" id="mode-tag">DEMO</span></div><h1 id="patient-name" tabindex="-1">Layla Mehmood</h1><p id="patient-demographics">Female · 34 years old</p></div>
+          <div class="avatar" id="patient-initials" aria-hidden="true">—</div>
+          <div class="identity-copy"><div class="eyebrow">MYVISIT PATIENT PORTAL <span class="demo-tag" id="mode-tag">SMART</span></div><h1 id="patient-name" tabindex="-1">Patient record</h1><p id="patient-demographics">—</p></div>
         </div>
-        <div class="topbar-actions"><span class="privacy-label"><span class="lock" aria-hidden="true">▣</span> Secure demo view</span></div>
+        <div class="topbar-actions">
+          <button id="topbar-create-health-link" class="health-link-pill" type="button" data-create-health-link aria-haspopup="dialog" aria-controls="health-link-dialog" hidden><span aria-hidden="true">▦</span> Create Health Link (QR)</button>
+          <span class="privacy-label"><span class="lock" aria-hidden="true">▣</span> Connected SMART sandbox</span>
+        </div>
       </header>
 
       <main id="main-content" tabindex="-1">
         <section class="welcome-row" id="overview">
-          <div><p class="eyebrow muted">YOUR HEALTH AT A GLANCE</p><h2>Good day, <span id="first-name">Layla</span></h2><p class="welcome-copy">Here’s a clear overview of your health and care.</p></div>
+          <div><p class="eyebrow muted">YOUR HEALTH AT A GLANCE</p><h2>Good day<span id="first-name"></span></h2><p class="welcome-copy">Here’s a clear overview of your health and care.</p></div>
           <label class="search-box"><span aria-hidden="true">⌕</span><input id="portal-search" type="search" placeholder="Search your health info" aria-label="Search sections, medications, or appointments"><kbd>Ctrl K</kbd></label>
         </section>
         <div class="search-status" id="search-status" aria-live="polite"></div>
@@ -111,31 +132,38 @@
 
         <div class="content-grid">
           <div class="primary-column" aria-label="Visit details">
-            <section class="card searchable" id="visit" data-search="history presenting illness hpi visit concern">
-              <div class="card-heading"><div><span class="section-icon coral" aria-hidden="true">✳</span><div><p class="eyebrow muted">CURRENT ENCOUNTER</p><h3>History of presenting illness</h3></div></div><span class="date-pill" id="visit-date">—</span></div>
+            <section class="card searchable" id="visit" aria-labelledby="hpi-heading" data-search="history presenting illness hpi visit concern">
+              <div class="card-heading"><div><span class="section-icon coral" aria-hidden="true">✳</span><div><p class="eyebrow muted">CURRENT ENCOUNTER</p><h3 id="hpi-heading">History of Presenting Illness</h3></div></div><div class="heading-meta"><span class="synthetic-note-badge" id="hpi-source" hidden>Supplemental Clinic Note (Synthetic)</span><span class="date-pill" id="visit-date">—</span></div></div>
               <p class="encounter-detail" id="encounter-detail"></p><div class="visit-body" id="hpi-content"></div>
             </section>
 
-            <section class="card searchable" id="vitals" data-search="vitals blood pressure heart rate temperature respiratory rate oxygen bmi readings">
-              <div class="card-heading"><div><span class="section-icon blue" aria-hidden="true">♡</span><div><p class="eyebrow muted">HEALTH MEASUREMENTS</p><h3>Recent vitals</h3></div></div><span class="subtle" id="vitals-recorded">—</span></div><div class="vitals-grid" id="vitals-grid"></div>
+            <section class="card searchable" id="vitals" aria-labelledby="vitals-heading" data-search="vitals blood pressure heart rate temperature respiratory rate oxygen bmi readings">
+              <div class="card-heading"><div><span class="section-icon blue" aria-hidden="true">♡</span><div><p class="eyebrow muted">HEALTH MEASUREMENTS</p><h3 id="vitals-heading">Recent Vitals</h3></div></div><div class="heading-meta"><span class="synthetic-note-badge" id="vitals-source" hidden>Supplemental Clinic Note (Synthetic)</span><span class="subtle" id="vitals-recorded">—</span></div></div><div class="vitals-grid" id="vitals-grid"></div><details class="accordion vitals-history" id="vitals-history"><summary aria-expanded="false" aria-controls="vitals-history-content">Previous Vital Signs History</summary><div class="accordion-content" id="vitals-history-content"><p class="appointment-empty">No previous vital sign readings recorded.</p></div></details>
             </section>
 
-            <section class="card searchable" id="ros" data-search="review of systems ros symptoms positive negative body system">
-              <div class="card-heading"><div><span class="section-icon teal" aria-hidden="true">◉</span><div><p class="eyebrow muted">HOW YOU’RE FEELING</p><h3>Review of systems</h3></div></div></div><p class="card-intro">Symptoms discussed during this visit.</p><div id="ros-list" class="finding-list"></div>
+            <section class="card searchable" id="ros" aria-labelledby="ros-heading" data-search="review of systems ros symptoms positive negative body system">
+              <div class="card-heading"><div><span class="section-icon teal" aria-hidden="true">◉</span><div><p class="eyebrow muted">HOW YOU’RE FEELING</p><h3 id="ros-heading">Review of Systems</h3></div></div><span class="synthetic-note-badge" id="ros-source" hidden>Supplemental Clinic Note (Synthetic)</span></div><p class="card-intro">Symptoms discussed during this visit.</p><div id="ros-list" class="finding-list"></div>
             </section>
 
-            <section class="card searchable" id="examination" data-search="examination physical exam findings systems">
-              <div class="card-heading"><div><span class="section-icon green" aria-hidden="true">⌕</span><div><p class="eyebrow muted">CLINICIAN NOTES</p><h3>Examination</h3></div></div></div><div id="exam-list" class="exam-list"></div>
+            <section class="card searchable" id="examination" aria-labelledby="examination-heading" data-search="examination physical exam findings systems">
+              <div class="card-heading"><div><span class="section-icon green" aria-hidden="true">⌕</span><div><p class="eyebrow muted">CLINICIAN NOTES</p><h3 id="examination-heading">Examination</h3></div></div><span class="synthetic-note-badge" id="exam-source" hidden>Supplemental Clinic Note (Synthetic)</span></div><div id="exam-list" class="exam-list"></div>
             </section>
 
-            <section class="card searchable" id="plan" data-search="plan care next steps follow-up instructions treatment">
-              <div class="card-heading"><div><span class="section-icon green" aria-hidden="true">✦</span><div><p class="eyebrow muted">YOUR NEXT STEPS</p><h3>Care plan</h3></div></div></div><div class="plan-box"><div class="plan-title"><span aria-hidden="true">✦</span><strong>Recommended plan</strong></div><div id="plan-content"></div><div id="plan-followup" class="followup"></div><p class="prescriber-line" id="attending-line"></p></div>
+            <section class="card searchable" id="diagnosis" aria-labelledby="diagnosis-heading" data-search="visit diagnosis diagnoses condition assessment active onset recorded">
+              <div class="card-heading"><div><span class="section-icon amber" aria-hidden="true">✚</span><div><p class="eyebrow muted">CLINICAL ASSESSMENT</p><h3 id="diagnosis-heading">Visit Diagnosis</h3></div></div><span class="synthetic-note-badge" id="diagnosis-source" hidden>Supplemental Clinic Note (Synthetic)</span></div><div id="diagnosis-list" class="condition-list"></div>
+            </section>
+
+            <section class="card searchable" id="plan" aria-labelledby="plan-heading" data-search="plan care next steps follow-up instructions treatment">
+              <div class="card-heading"><div><span class="section-icon green" aria-hidden="true">✦</span><div><p class="eyebrow muted">YOUR NEXT STEPS</p><h3 id="plan-heading">Care Plan</h3></div></div><span class="synthetic-note-badge" id="plan-source" hidden>Supplemental Clinic Note (Synthetic)</span></div><div class="plan-box"><div class="plan-title"><span aria-hidden="true">✦</span><strong>Assessment &amp; Plan</strong></div><div id="plan-content"></div><div id="plan-followup" class="followup"></div><p class="prescriber-line" id="attending-line"></p></div>
             </section>
           </div>
 
           <aside class="side-panel" aria-label="Additional health information">
+            <details class="accordion searchable" id="allergies" data-search="allergies allergy intolerance reaction severity status">
+              <summary aria-expanded="false" aria-controls="allergy-list"><span class="section-icon coral" aria-hidden="true">⚠</span><span><small>SAFETY</small><strong>Allergies &amp; Intolerances</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="allergy-list"></div>
+            </details>
             <details class="accordion searchable" id="medications" data-search="current medications prescriptions dosage frequency instructions prescriber">
-              <summary aria-expanded="false" aria-controls="medication-list"><span class="section-icon blue" aria-hidden="true">▧</span><span><small>WHAT YOU TAKE</small><strong>Current medications</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="medication-list"></div>
+              <summary aria-expanded="false" aria-controls="medication-list"><span class="section-icon blue" aria-hidden="true">▧</span><span><small>WHAT YOU TAKE</small><strong>Current Medications</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="medication-list"></div>
             </details>
             <details class="accordion searchable" id="immunizations" data-search="immunizations vaccines vaccination up to date due administered">
               <summary aria-expanded="false" aria-controls="vaccine-list"><span class="section-icon green" aria-hidden="true">✓</span><span><small>PREVENTIVE CARE</small><strong>Immunizations</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="vaccine-list"></div>
@@ -143,13 +171,23 @@
             <details class="accordion searchable" id="appointments" data-search="appointments upcoming previous provider clinic location reason date time">
               <summary aria-expanded="false" aria-controls="appointment-content"><span class="section-icon purple" aria-hidden="true">▦</span><span><small>YOUR CARE CALENDAR</small><strong>Appointments</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="appointment-content"></div>
             </details>
-            <details class="accordion searchable lab-accordion" id="lab-tests" data-search="lab orders in-clinic tests rapid influenza covid cbc cmp lipid panel vision hearing screening result positive abnormal normal pending" open>
-              <summary aria-expanded="true" aria-controls="lab-test-content"><span class="section-icon coral" aria-hidden="true">⌁</span><span><small>DIAGNOSTICS</small><strong>Lab Orders &amp; In-Clinic Tests</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="lab-test-content"></div>
+            <details class="accordion searchable lab-accordion" id="lab-tests" data-search="lab results blood work cbc hemoglobin hematocrit platelets leukocytes cholesterol triglycerides hdl ldl lipid panel glucose potassium inr serum plasma" open>
+              <summary aria-expanded="true" aria-controls="lab-test-content"><span class="section-icon coral" aria-hidden="true">⌁</span><span><small>DIAGNOSTICS</small><strong>Lab Results</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="lab-test-content"></div>
+            </details>
+            <details class="accordion searchable" id="previous-visits" data-search="previous visits prior history and physical notes h&p visit note clinician encounter chief complaint">
+              <summary aria-expanded="false" aria-controls="previous-visit-content"><span class="section-icon teal" aria-hidden="true">▤</span><span><small>PAST CARE</small><strong>Previous Visits</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="previous-visit-content"></div>
             </details>
             <details class="accordion searchable" id="conditions" data-search="problem list conditions active resolved diagnosis onset status">
-              <summary aria-expanded="false" aria-controls="condition-list"><span class="section-icon amber" aria-hidden="true">＋</span><span><small>YOUR HEALTH HISTORY</small><strong>Problem list</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="condition-list"></div>
+              <summary aria-expanded="false" aria-controls="condition-list"><span class="section-icon amber" aria-hidden="true">＋</span><span><small>YOUR HEALTH HISTORY</small><strong>Problem List</strong></span><span class="chevron" aria-hidden="true"></span></summary><div class="accordion-content" id="condition-list"></div>
             </details>
-            <div class="clinic-card"><span class="clinic-icon" aria-hidden="true">✚</span><div><small>YOUR CARE TEAM</small><strong>Dr. Mike Hounshell</strong><span>Family Medicine Clinic</span></div></div>
+            <section class="clinic-card searchable" id="care-team" aria-labelledby="care-team-heading" data-search="care team provider doctor physician nurse practitioner clinic organization">
+              <span class="clinic-icon" aria-hidden="true">✚</span>
+              <div class="care-team-body">
+                <small>YOUR CARE</small>
+                <h3 class="care-team-title" id="care-team-heading">Care Team</h3>
+                <div id="care-team-content"><p class="appointment-empty">No care team details were returned by the connected EHR.</p></div>
+              </div>
+            </section>
           </aside>
         </div>
         <footer class="footer-note"><span aria-hidden="true">ⓘ</span> MyVisit is for informational and educational use only, not emergencies or clinical diagnosis. Synthetic and sandbox data only; no real PHI. SMART OAuth uses a public client with PKCE and no stored client secrets.</footer>
@@ -158,9 +196,23 @@
   </div>
   <dialog class="connection-dialog" id="connection-inspector" aria-labelledby="connection-inspector-title">
     <div class="dialog-heading"><div><p class="eyebrow">PRESENTATION DETAILS</p><h2 id="connection-inspector-title">FHIR Connection &amp; Request Inspector</h2></div><button id="connection-inspector-close" class="dialog-close" type="button" aria-label="Close connection inspector">×</button></div>
-    <dl class="connection-details"><dt>Active mode</dt><dd id="connection-mode">Synthetic Demo</dd><dt>FHIR server</dt><dd id="connection-server">Not connected</dd><dt>Granted scopes</dt><dd id="connection-scopes">Not applicable in demo mode</dd></dl>
-    <h3>FHIR resource endpoints fetched</h3><p id="connection-empty">No live FHIR requests have been made in this session.</p><ul id="connection-endpoints" class="connection-endpoints"></ul>
+    <dl class="connection-details"><dt>Active mode</dt><dd id="connection-mode">Not connected</dd><dt>Authorized user</dt><dd id="connection-user">Not connected</dd><dt>FHIR server</dt><dd id="connection-server">Not connected</dd><dt>Granted scopes</dt><dd id="connection-scopes">Not connected</dd></dl>
+    <h3>FHIR Resource Endpoints Fetched</h3><p id="connection-empty">No live FHIR requests have been made in this session.</p><ul id="connection-endpoints" class="connection-endpoints"></ul>
     <p class="connection-notice">MyVisit is informational and educational only. It is not for emergencies or clinical diagnosis. Synthetic or sandbox data only; no real PHI.</p>
+  </dialog>
+  <dialog class="connection-dialog health-link-dialog" id="health-link-dialog" aria-labelledby="health-link-title">
+    <div class="dialog-heading"><div><p class="eyebrow">PRIVATE HEALTH SUMMARY</p><h2 id="health-link-title">Create Health Link (QR)</h2></div><button id="health-link-close" class="dialog-close" type="button" aria-label="Close Health Link dialog">×</button></div>
+    <p id="health-link-status" role="status" aria-live="polite">Your IPS summary is encrypted directly in your browser using AES-256-GCM — no outside server required.</p>
+    <div id="health-link-result" hidden>
+      <canvas id="health-link-qr" role="img" aria-label="QR code for your encrypted Health Summary"></canvas>
+      <p><a id="health-link-open" class="health-link-open-btn" target="_blank" rel="noopener noreferrer">Open Encrypted Health Summary ↗</a></p>
+      <div class="copy-link-row"><input id="health-link-url" type="text" readonly aria-label="Encrypted Health Link URL"><button id="health-link-copy" class="smart-login-button" type="button">Copy Link</button></div>
+      <div class="download-ips-row">
+        <button id="health-link-download-jwe" class="smart-login-button secondary-dl-btn" type="button">Download Encrypted IPS (.jwe)</button>
+        <button id="health-link-download-json" class="smart-login-button secondary-dl-btn" type="button">Download IPS Bundle (.json)</button>
+      </div>
+    </div>
+    <p class="connection-notice">Your International Patient Summary is encrypted in your browser using AES-256-GCM. No external hosting login is needed — treat the link or QR code like a secret because it carries the decryption key.</p>
   </dialog>
 </body>
 </html>

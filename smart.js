@@ -60,10 +60,13 @@
     }
     setLaunchStatus('Loading the SMART client library…');
     await loadLibrary();
+    const resolvedScope = launchContext
+      ? (/\blaunch\/patient\b/.test(config.scope) ? config.scope.replace(/\blaunch\/patient\b/g, 'launch') : (`launch ${config.scope}`).trim())
+      : config.scope;
     const options = {
       clientId: config.clientId,
       redirectUri: config.redirectUri,
-      scope: config.scope,
+      scope: resolvedScope,
       pkceMode: 'required'
     };
     if (!launchContext) options.iss = issuer;
@@ -79,17 +82,40 @@
   function clearSession() {
     for (const storage of [window.sessionStorage, window.localStorage]) {
       try {
-        const stateKey = storage.getItem('SMART_KEY');
-        if (stateKey) storage.removeItem(stateKey);
+        const rawStateKey = storage.getItem('SMART_KEY');
+        if (rawStateKey) {
+          storage.removeItem(rawStateKey);
+          try {
+            const parsedKey = JSON.parse(rawStateKey);
+            if (typeof parsedKey === 'string' && parsedKey) storage.removeItem(parsedKey);
+          } catch { /* SMART_KEY was not JSON-encoded. */ }
+        }
         storage.removeItem('SMART_KEY');
         for (const key of Object.keys(storage)) {
           if (key.startsWith('fhirclient:') || key.startsWith('fhirclient-')) storage.removeItem(key);
         }
       } catch { /* Storage can be unavailable in restricted browser contexts. */ }
     }
+    try { window.sessionStorage.clear(); } catch { /* Storage can be unavailable. */ }
   }
 
-  window.MyVisitSmart = { authorize, ready, clearSession };
+  function stripOAuthParams() {
+    try {
+      const url = new URL(window.location.href);
+      let changed = false;
+      for (const param of ['code', 'state', 'error', 'error_description', 'session_state']) {
+        if (url.searchParams.has(param)) {
+          url.searchParams.delete(param);
+          changed = true;
+        }
+      }
+      if (changed) {
+        window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch { /* History API can be unavailable in restricted contexts. */ }
+  }
+
+  window.MyVisitSmart = { authorize, ready, clearSession, stripOAuthParams };
 
   document.addEventListener('DOMContentLoaded', () => {
     const params = new URLSearchParams(window.location.search);
@@ -98,7 +124,7 @@
     if (button) button.addEventListener('click', async () => {
       if (button.disabled) return;
       button.disabled = true;
-      setLaunchStatus('Starting secure SMART authorization…');
+      setLaunchStatus('Connecting to the SMART Health IT sandbox…');
       try { await authorize(); }
       catch (error) {
         setLaunchStatus(error.message || 'SMART authorization could not be started.', 'error');
