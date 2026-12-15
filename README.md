@@ -100,7 +100,7 @@ Because the SMART sandbox does not implement `Patient/$summary`, `app.js` assemb
 - **Authorization Flow:**
   1. `index.html` (standalone) or `launch.html` (EHR launch) invokes `FHIR.oauth2.authorize()`, discovering OAuth endpoints via `.well-known/smart-configuration`.
   2. `smart.js` dynamically selects `launch/patient` for standalone launches and `launch` for EHR launches, paired with exact 1-to-1 `.read` scopes matching every resource queried by `app.js` (Principle of Least Privilege).
-  3. After login and consent, the sandbox redirects to `http://localhost:8000/index.html?code=...&state=...`.
+  3. After login and consent, the sandbox redirects to `https://amnazuberi19-hif.github.io/HealthCare-SOS/index.html?code=...&state=...` (or `http://localhost:8000/index.html?code=...&state=...` when running locally).
   4. `FHIR.oauth2.ready()` validates `state`, exchanges the authorization code for an access token, and strips `?code`, `?state`, and `?error` via `history.replaceState` so page refreshes do not replay consumed codes.
   5. `app.js` inspects `tokenResponse.scope` before querying each resource and reports grant status in the built-in **Connection Inspector**.
   6. **Sign Out** clears `sessionStorage`, removes stored OAuth tokens, and resets callback URL parameters.
