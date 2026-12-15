@@ -10,11 +10,11 @@ A build-free, WCAG-accessible SMART on FHIR R4 patient portal. MyVisit connects 
 
 | Setting | Value |
 | --- | --- |
-| **First URL to open** | `http://localhost:8000/index.html` |
+| **First URL to open (Live App)** | `https://amnazuberi19-hif.github.io/HealthCare-SOS/index.html` |
 | **Sandbox / Launcher** | SMART Health IT R4 Sandbox (`https://launch.smarthealthit.org`) |
 | **Launch mode** | **Standalone Launch** (default one-click flow from `index.html`); also supports **EHR Launch** via the SMART Health IT Launcher |
-| **App launch URL** *(EHR launch)* | `http://localhost:8000/launch.html` |
-| **Redirect URI** | `http://localhost:8000/index.html` |
+| **App launch URL** *(EHR launch)* | `https://amnazuberi19-hif.github.io/HealthCare-SOS/launch.html` |
+| **Redirect URI** | `https://amnazuberi19-hif.github.io/HealthCare-SOS/index.html` *(computed dynamically from the active origin)* |
 | **Client ID** | `myvisit-smart-app` (matches `smartConfig.js`) |
 | **FHIR issuer (`iss`)** | `https://launch.smarthealthit.org/v/r4/sim/WzMsIjAxOGY0MjhlLTM0ZjYtNDcwNy04MDA5LTVhZDc0MmY5MDFlNywyYTg5ZWU0MC02MDZmLTRkZjItOWU3Ny04MGFlYjEzMDRmNGYsMWFlMDYwNWQtZTViOC00ZDZkLWE5NmQtYzkzZGNiZDU3ZTA2IiwiIiwiQVVUTyIsMCwwLDAsIiIsIiIsIiIsIiIsIiIsIiIsIiIsMCwxLCIiXQ/fhir` |
 | **PKCE** | Required (`S256`) — public client, no client secret |
@@ -25,38 +25,41 @@ Requested scopes (standalone launch; EHR launches automatically substitute `laun
 launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Immunization.read patient/Observation.read patient/DiagnosticReport.read patient/Appointment.read patient/CareTeam.read patient/Encounter.read
 ```
 
-> **Important:** SMART authorization requires an HTTP(S) origin; do not open `index.html` via `file://` and do not mix `localhost` with `127.0.0.1`.
+### 2. Step-by-Step Launch Guide (Live Deployment)
 
-### 2. Step-by-Step Launch Guide
+1. **Open the live app:** Navigate to `https://amnazuberi19-hif.github.io/HealthCare-SOS/index.html`.
+2. **Start SMART authorization:** Click **Sign in with SMART on FHIR** for a one-click standalone OAuth 2.0 + PKCE launch pre-filtered to the three curated sandbox patients (**Abdul Koepp**, **Bret Abdul Hayes**, and **Luigi Wiegand**).
+3. **Authenticate in the sandbox:** Select any patient on the SMART Health IT login screen and click **Login** (any password is accepted by the sandbox), then approve the requested read-only scopes if prompted.
+4. **Explore the dashboard:** Review the patient's visit summary, expand **Previous Vital Signs History** or **Previous Lab History**, test `Ctrl+K` quick search, toggle **High-Contrast Mode**, or try **Read Aloud**.
+5. **Test the encrypted QR Health Link:** Click **Create Health Link (QR)** to assemble and encrypt the patient's IPS bundle, then scan or open the generated QR code to launch the built-in decrypted viewer (`summary.html`), or download the `.jwe` / `.json` files.
+6. **Sign out:** Click **Sign out** to clear local session storage, remove stored OAuth tokens, and return cleanly to the sign-in screen.
 
-1. **Install dependencies and start the local server** from the repository root (Windows PowerShell or terminal):
-   ```powershell
-   npm install
-   npm run dev
-   ```
-   *(The dev server serves on port `8000` with caching disabled so edits appear immediately on refresh.)*
-2. **Open the first URL:** Navigate to `http://localhost:8000/index.html`.
-3. **Start SMART authorization:** Click **Sign in with SMART on FHIR** for a one-click standalone OAuth 2.0 + PKCE launch pre-filtered to the three curated sandbox patients (**Abdul Koepp**, **Bret Abdul Hayes**, and **Luigi Wiegand**).
-4. **Authenticate in the sandbox:** Select any patient on the SMART Health IT login screen and click **Login** (any password is accepted by the sandbox), then approve the requested read-only scopes if prompted.
-5. **Explore the dashboard:** Review the patient's visit summary, expand **Previous Vital Signs History** or **Previous Lab History**, test `Ctrl+K` quick search, toggle **High-Contrast Mode**, or try **Read Aloud**.
-6. **Test the encrypted QR Health Link:** Click **Create Health Link** to assemble and encrypt the patient's IPS bundle, then scan or open the generated QR code to launch the built-in decrypted viewer (`summary.html`), or download the `.jwe` / `.json` files.
-7. **Sign out:** Click **Sign Out** to clear local session storage, remove stored OAuth tokens, and return cleanly to the sign-in screen.
-
-*(Optional — External EHR Launch: Open `https://launch.smarthealthit.org`, select **FHIR R4**, choose **Provider EHR Launch** or **Patient Portal Launch**, enter `http://localhost:8000/launch.html` as the App Launch URL, and click **Launch**.)*
+*(Optional — External EHR Launch: Open `https://launch.smarthealthit.org`, select **FHIR R4**, choose **Provider EHR Launch** or **Patient Portal Launch**, enter `https://amnazuberi19-hif.github.io/HealthCare-SOS/launch.html` as the App Launch URL, and click **Launch**.)*
 
 ### 3. What a Successful Launch Shows
 
-- The browser returns to `http://localhost:8000/index.html` with `?code` and `?state` stripped from the URL and zero console errors.
-- The maroon **MyVisit** dashboard loads with the authenticated patient's demographics, animated single-lead ECG header, and dynamic **Your Care Team** card.
-- **Visit Diagnosis & Problem List** highlights the current visit diagnosis above **Plan** and organizes remaining `Active` and `Resolved` conditions into a deduplicated Problem List.
+- The browser returns to `index.html` with `?code` and `?state` stripped from the URL and zero console errors.
+- The maroon **MyVisit** dashboard loads with the authenticated patient's demographics, animated single-lead ECG header, and dynamic **Care Team** card.
+- **Visit Diagnosis & Problem List** highlights the current visit diagnosis above **Care Plan** and organizes remaining `Active` and `Resolved` conditions into a deduplicated Problem List.
 - **Recent Vitals** displays the single latest reading per vital sign (formatted to at most 2 decimal places) with age-aware clinical range tags (`↑ High`, `↓ Low`, `✓ Normal`) and a collapsible **Previous Vital Signs History** dropdown.
 - **Lab Results & Previous Visits** displays blood work (latest reading first + collapsible **Previous Lab History**) and decoded prior History & Physical notes.
 - Curated patients (**Abdul Koepp**, **Bret Abdul Hayes**, **Luigi Wiegand**) also display clearly labeled `Supplemental Clinic Note (Synthetic)` narrative sections alongside live FHIR data.
-- Clicking **Create Health Link** opens the QR dialog with a scannable QR code that decrypts directly in `summary.html` without requiring an external server login.
+- Clicking **Create Health Link (QR)** opens the QR dialog with a scannable QR code that decrypts directly in `summary.html` without requiring an external server login.
+
+### 4. Run Locally (Optional)
+
+If you want to run or modify the app locally instead of using GitHub Pages:
+
+```powershell
+npm install
+npm run dev
+```
+
+Then open `http://localhost:8000/index.html` (the redirect URI adjusts automatically to `localhost`). SMART authorization requires an HTTP(S) origin; do not open `index.html` via `file://`.
 
 ---
 
-## Requirement 1: Working App and Clear Purpose
+## Working App and Clear Purpose
 
 - **Purpose:** MyVisit converts raw FHIR R4 clinical records into a structured, readable Family Medicine visit summary that patients can review, search, listen to, and securely share as an encrypted International Patient Summary (IPS).
 - **Intended User:** Patients and caregivers reviewing outpatient visit summaries, tracking vital signs and lab trends, and sharing portable health summaries with other clinics.
@@ -69,7 +72,7 @@ launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.r
 
 ---
 
-## Requirement 2: FHIR Data Retrieval and Use
+## FHIR Data Retrieval and Use
 
 All FHIR R4 requests are anchored to the authorized `Patient/{id}` returned in the OAuth token response and are **gated on granted scopes** (`tokenResponse.scope`) so withheld permissions never trigger unnecessary `403` errors.
 
@@ -90,7 +93,7 @@ Because the SMART sandbox does not implement `Patient/$summary`, `app.js` assemb
 
 ---
 
-## Requirement 3: SMART Workflow and Settings
+## SMART Workflow and Settings
 
 - **SDK & Security:** Uses `fhirclient@3.0.0` (and `qrcode@1.5.1`), lazy-loaded from jsDelivr with **SHA-384 Subresource Integrity (`integrity`)** verification in `smart.js` / `smartConfig.js`.
 - **Client Profile:** Public browser client (`myvisit-smart-app`) using **OAuth 2.0 + PKCE (`S256`)** with no client secret.
@@ -104,7 +107,7 @@ Because the SMART sandbox does not implement `Patient/$summary`, `app.js` assemb
 
 ---
 
-## Requirement 4: Accurate and Understandable Information
+## Accurate and Understandable Information
 
 - **Readable Clinical Presentation:** Surfaces the single latest reading per vital sign (rounded to max 2 decimals) with age-aware range indicators (`↑ High`, `↓ Low`, `✓ Normal`), places **Visit Diagnosis** directly above **Plan**, deduplicates the **Problem List**, and groups lab results with collapsible history.
 - **Handling Missing or Unauthorized Data:**
@@ -116,7 +119,7 @@ Because the SMART sandbox does not implement `Patient/$summary`, `app.js` assemb
 
 ---
 
-## Requirement 5: Responsible Development
+## Responsible Development
 
 - **Synthetic Data Only:** Designed and tested exclusively with synthetic SMART Health IT R4 sandbox patients and synthetic clinic narratives in `clinicNotes.js`. Do not configure production issuers or use real PHI.
 - **Secret Protection & Supply-Chain Hygiene:** Operates as a public OAuth 2.0 + PKCE client with zero stored secrets or local passwords. External CDN scripts (`fhirclient@3.0.0`, `qrcode@1.5.1`) are pinned by exact version and verified with SHA-384 SRI hashes.
@@ -127,7 +130,7 @@ Because the SMART sandbox does not implement `Patient/$summary`, `app.js` assemb
 
 ---
 
-## Requirement 6: “Kill the Clipboard” Feature
+## “Kill the Clipboard” Feature
 
 MyVisit implements a **“Kill the Clipboard”** patient-mediated record-sharing workflow via **Create Health Link (QR)**:
 
