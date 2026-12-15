@@ -3,14 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | SMART Patient App</title>
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <meta name="theme-color" content="#f8f6f5">
+  <title>SMART Launch | MyVisit</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./smartConfig.js" defer></script>
+  <script src="./smart.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
-    <p id="error"></p>
+  <main class="smart-launch-page" aria-labelledby="smart-launch-title">
+    <section class="smart-launch-card">
+      <a class="login-brand" href="./" aria-label="MyVisit home"><svg class="stethoscope-logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 7v11a9 9 0 0 0 18 0V7M6 7h8M24 7h8M19 27v3a8 8 0 0 0 8 8h1a8 8 0 0 0 8-8v-5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="7" r="3" fill="currentColor"/><circle cx="28" cy="7" r="3" fill="currentColor"/><circle cx="36" cy="20" r="4" fill="none" stroke="currentColor" stroke-width="3.2"/></svg><span>MyVisit</span></a>
+      <p class="login-kicker">SECURE EHR CONNECTION</p>
+      <h1 id="smart-launch-title">Connect with SMART on FHIR</h1>
+      <p>Authorize MyVisit to read the patient information your connected sandbox makes available.</p>
+      <button class="smart-login-button" type="button" data-smart-launch aria-describedby="smart-launch-status">Authorize with SMART on FHIR</button>
+      <p id="smart-launch-status" class="smart-login-note" role="status" aria-live="polite" aria-atomic="true">For EHR launches, authorization starts automatically. For standalone launch, this uses the configured SMART Health IT R4 sandbox.</p>
+      <p><a href="./index.html">Return to MyVisit sign in</a></p>
+      <p class="connection-notice">Informational and educational use only; not for emergencies or clinical diagnosis. Synthetic and sandbox data only; no real PHI. Public OAuth client with PKCE; no client secret is stored.</p>
+    </section>
   </main>
   <script>
     // Patient standalone against the SMART Health IT R4 sandbox.
