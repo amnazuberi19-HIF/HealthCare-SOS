@@ -2,7 +2,7 @@
 (() => {
   const redirectUri = new URL('./index.html', window.location.href).href;
   // SMART Health IT R4 sandbox locked to our 3 patients: Abdul Koepp, Bret Abdul Hayes, and Luigi Wiegand.
-  const defaultIssuer = 'https://launch.smarthealthit.org/v/r4/sim/WzMsIjAxOGY0MjhlLTM0ZjYtNDcwNy04MDA5LTVhZDc0MmY5MDFlNywyYTg5ZWU0MC02MDZmLTRkZjItOWU3Ny04MGFlYjEzMDRmNGYsMWFlMDYwNWQtZTViOC00ZDZkLWE5NmQtYzkzZGNiZDU3ZTA2IiwiIiwiQVVUTyIsMCwwLDAsIiIsIiIsIiIsIiIsIiIsIiIsIiIsMCwxLCIiXQ/fhir';
+  const defaultIssuer = 'https://launch.smarthealthit.org/v/r4/sim/WzMsImJyb3duYmFnLWJyZXQsMWFlMDYwNWQtZTViOC00ZDZkLWE5NmQtYzkzZGNiZDU3ZTA2LDAxOGY0MjhlLTM0ZjYtNDcwNy04MDA5LTVhZDc0MmY5MDFlNyIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir';
   const legacySandboxIssuer = 'https://launch.smarthealthit.org/v/r4/sim/WzMsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir';
   window.MyVisitSmartConfig = Object.freeze({
     clientId: 'myvisit-smart-app',
